@@ -9,6 +9,10 @@ export default function Login({ onLogin, goToSignup }) {
   const [error,    setError]    = useState('');
   const [loading,  setLoading]  = useState(false);
 
+  const handleGoogleResponse = () => {
+  console.log("Google login clicked");
+};
+
   useEffect(() => {
   const scriptId = 'google-gsi';
   if (document.getElementById(scriptId)) return;

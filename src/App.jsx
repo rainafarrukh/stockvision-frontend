@@ -8,6 +8,7 @@ import NewsFeed    from './pages/NewsFeed';
 import Predictions from './pages/Predictions';
 import UserProfile from './pages/UserProfile';
 import Login       from './pages/Login';
+import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
 import { STOCKS }  from './data/mockData';
 
@@ -63,7 +64,7 @@ const GLOBAL_STYLES = `
 `;
 
 export default function App() {
-  const [page,          setPage]          = useState('login');
+  const [page,          setPage]          = useState('home');
   const [selectedStock, setSelectedStock] = useState(STOCKS[0]);
   const [user,          setUser]          = useState(null); // { name, email }
 
@@ -89,11 +90,18 @@ export default function App() {
 
   // If not logged in, only show auth pages
   if (!user) {
-    if (page === 'signup') {
-      return <Signup onSignup={handleLogin} goToLogin={() => setPage('login')} />;
-    }
+  if (page === 'signup') {
+    return <Signup onSignup={handleLogin} goToLogin={() => setPage('login')} />;
+  }
+
+  if (page === 'login') {
     return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} />;
   }
+
+  if (page === 'home') {
+    return <HomePage setPage={setPage} />;
+  }
+}
 
   // Render the correct page
   const renderPage = () => {
@@ -104,6 +112,7 @@ export default function App() {
       case 'news':        return <NewsFeed />;
       case 'predictions': return <Predictions />;
       case 'profile':     return <UserProfile onLogout={handleLogout} user={user} />;
+      case 'home': return <HomePage setPage={setPage} />;
       default:            return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
     }
   };
