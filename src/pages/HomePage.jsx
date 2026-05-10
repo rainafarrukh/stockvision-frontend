@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 
+
 /* ─── CONSTANTS ─── */
 const ROTATE_WORDS = ["Vision", "Precision", "Confidence", "Clarity", "Insight"];
 
@@ -307,6 +308,7 @@ function AnalyticsShowcase() {
 /* ─── MAIN COMPONENT ─── */
 export default function HomePage({ setPage }) {
   const [wordIdx, setWordIdx] = useState(0);
+  const isLoggedIn = !!localStorage.getItem("stockvision_user");
   const [wordVisible, setWordVisible] = useState(true);
   const [heroVisible, setHeroVisible] = useState(false);
   const [demoTicker, setDemoTicker] = useState("");
@@ -359,126 +361,270 @@ export default function HomePage({ setPage }) {
           <span style={{ color: "#12C8FF", fontSize: 22 }}>◈</span>
           <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.03em" }}>StockVision</span>
         </div>
-        <div style={{ display: "flex", gap: 32, fontSize: 13.5, color: "#7D8590" }}>
-          {["Dashboard", "Predictions", "Markets", "Portfolio", "Alerts"].map((n) => (
-            <span key={n} style={{ cursor: "pointer", transition: "color 0.2s" }}
-              onMouseEnter={(e) => (e.target.style.color = "#E6EDF3")}
-              onMouseLeave={(e) => (e.target.style.color = "#7D8590")}>{n}</span>
-          ))}
-        </div>
+        <div style={{ display: "flex", gap: 28, fontSize: 13.5, color: "#7D8590", alignItems: "center" }}>
+  {isLoggedIn ? (
+    <>
+      <span onClick={() => setPage("dashboard")} style={{ cursor: "pointer" }}>Dashboard</span>
+      <span onClick={() => setPage("predictions")} style={{ cursor: "pointer" }}>Predictions</span>
+      <span onClick={() => setPage("market")} style={{ cursor: "pointer" }}>Markets</span>
+      <span onClick={() => setPage("portfolio")} style={{ cursor: "pointer" }}>Portfolio</span>
+      <span onClick={() => setPage("alerts")} style={{ cursor: "pointer" }}>Alerts</span>
+    </>
+  ) : (
+    <>
+      <span style={{ cursor: "pointer" }} onClick={() => featRef.current?.scrollIntoView({ behavior: "smooth" })}>Features</span>
+      <span style={{ cursor: "pointer" }} onClick={() => window.scrollTo({ top: 1500, behavior: "smooth" })}>Demo</span>
+      <span style={{ cursor: "pointer" }} onClick={() => window.scrollTo({ top: 2500, behavior: "smooth" })}>Workflow</span>
+
+      <button
+        onClick={() => setPage("login")}
+        style={{
+          background: "transparent",
+          border: "1px solid #1E2630",
+          color: "#E6EDF3",
+          padding: "8px 14px",
+          borderRadius: 8,
+          cursor: "pointer"
+        }}
+      >
+        Login
+      </button>
+
+      <button
+        onClick={() => setPage("signup")}
+        style={{
+          background: "#12C8FF",
+          border: "none",
+          color: "#010409",
+          padding: "8px 16px",
+          borderRadius: 8,
+          cursor: "pointer",
+          fontWeight: 600
+        }}
+      >
+        Sign Up
+      </button>
+    </>
+  )}
+</div>
       </nav>
 
+      
+
       {/* ── SECTION 1: HERO ── */}
-      <section style={{ position: "relative", minHeight: "100vh", display: "flex", alignItems: "center", paddingTop: 60, overflow: "hidden" }}>
-        <BgGrid />
-        {/* Glow orbs */}
-        <div style={{ position: "absolute", top: "20%", left: "10%", width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,255,178,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", bottom: "10%", right: "5%", width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle, rgba(0,207,255,0.05) 0%, transparent 70%)", pointerEvents: "none" }} />
+<section
+  style={{
+    position: "relative",
+    minHeight: "100vh",
+    display: "flex",
+    alignItems: "center",
+    paddingTop: 40,
+    overflow: "hidden",
+  }}
+>
+  <BgGrid />
 
-        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "80px 48px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 80, alignItems: "center", width: "100%" }}>
-          {/* Left */}
-          <div style={{ transition: "opacity 0.9s, transform 0.9s", opacity: heroVisible ? 1 : 0, transform: heroVisible ? "translateY(0)" : "translateY(40px)" }}>
-            <div style={{
-              display: "inline-flex", alignItems: "center", gap: 8,
-              background: "#12C8FF18", border: "1px solid #12C8FF30",
-              borderRadius: 20, padding: "6px 16px", marginBottom: 28,
-              fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", color: "#12C8FF", fontFamily: "monospace",
-            }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#12C8FF", display: "inline-block", animation: "pulse 2s infinite" }} />
-              AI-POWERED MARKET INTELLIGENCE
-            </div>
+  {/* Glow orbs */}
+  <div
+    style={{
+      position: "absolute",
+      top: "20%",
+      left: "10%",
+      width: 320,
+      height: 320,
+      borderRadius: "50%",
+      background: "radial-gradient(circle, rgba(0,255,178,0.05) 0%, transparent 70%)",
+      pointerEvents: "none",
+    }}
+  />
+  <div
+    style={{
+      position: "absolute",
+      bottom: "10%",
+      right: "5%",
+      width: 380,
+      height: 380,
+      borderRadius: "50%",
+      background: "radial-gradient(circle, rgba(0,207,255,0.04) 0%, transparent 70%)",
+      pointerEvents: "none",
+    }}
+  />
 
-            <h1 style={{ fontSize: "clamp(44px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.04em", margin: "0 0 12px" }}>
-              Invest with
-            </h1>
-            <h1 style={{
-              fontSize: "clamp(44px,5.5vw,72px)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.04em",
-              margin: "0 0 28px", color: "#12C8FF",
-              transition: "opacity 0.3s, transform 0.3s",
-              opacity: wordVisible ? 1 : 0,
-              transform: wordVisible ? "translateY(0)" : "translateY(8px)",
-            }}>
-              {ROTATE_WORDS[wordIdx]}.
-            </h1>
-
-            <p style={{ fontSize: 17, color: "#7D8590", lineHeight: 1.75, margin: "0 0 40px", maxWidth: 480 }}>
-              Decode market trends, predict stock movement, and make smarter investment decisions with real-time AI analytics.
-            </p>
-
-            <div style={{ display: "flex", gap: 12 }}>
-              <button
-                onClick={() => setPage("login")}
-                style={{
-                    background: "#12C8FF",
-                    color: "#010409",
-                    border: "none",
-                    borderRadius: 8,
-                    padding: "14px 32px",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: "pointer"
-                }}
-             >
-                Get Started
-             </button>
-            </div>
-          </div>
-
-          {/* Right — dashboard mockup */}
-          <div style={{
-            display: "flex", justifyContent: "center", alignItems: "center",
-            transition: "opacity 1.1s 0.3s, transform 1.1s 0.3s",
-            opacity: heroVisible ? 1 : 0,
-            transform: heroVisible ? "translateY(0)" : "translateY(30px)",
-            padding: "40px 30px",
-          }}>
-            <HeroDashboard />
-          </div>
-        </div>
-      </section>
-
-      {/* ── SECTION 2: TICKER BAR ── */}
-      <div style={{ background: "#060A10", borderTop: "1px solid #1E2630", borderBottom: "1px solid #1E2630", overflow: "hidden", whiteSpace: "nowrap", padding: "12px 0" }}>
-        <div style={{ display: "inline-flex", animation: "scroll 28s linear infinite", gap: 0 }}>
-          {[...TICKER_DATA, ...TICKER_DATA].map((t, i) => (
-            <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "0 28px", borderRight: "1px solid #1E2630", fontFamily: "monospace", fontSize: 12 }}>
-              <span style={{ color: "#7D8590" }}>{t.sym}</span>
-              <span style={{ color: t.up ? "#12C8FF" : "#FF6B6B", fontWeight: 600 }}>{t.val}</span>
-            </span>
-          ))}
-        </div>
+  <div
+    style={{
+      maxWidth: 1120,
+      margin: "0 auto",
+      padding: "60px 36px",
+      display: "grid",
+      gridTemplateColumns: "1fr 1fr",
+      gap: 56,
+      alignItems: "center",
+      width: "100%",
+    }}
+  >
+    {/* Left */}
+    <div
+      style={{
+        transition: "opacity 0.9s, transform 0.9s",
+        opacity: heroVisible ? 1 : 0,
+        transform: heroVisible ? "translateY(0)" : "translateY(40px)",
+      }}
+    >
+      <div
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 8,
+          background: "#12C8FF18",
+          border: "1px solid #12C8FF30",
+          borderRadius: 20,
+          padding: "5px 14px",
+          marginBottom: 22,
+          fontSize: 10,
+          fontWeight: 600,
+          letterSpacing: "0.1em",
+          color: "#12C8FF",
+          fontFamily: "monospace",
+        }}
+      >
+        <span
+          style={{
+            width: 5,
+            height: 5,
+            borderRadius: "50%",
+            background: "#12C8FF",
+            display: "inline-block",
+            animation: "pulse 2s infinite",
+          }}
+        />
+        AI-POWERED MARKET INTELLIGENCE
       </div>
 
+      <h1
+        style={{
+          fontSize: "clamp(34px,4.6vw,56px)",
+          fontWeight: 700,
+          lineHeight: 1.05,
+          letterSpacing: "-0.04em",
+          margin: "0 0 6px",
+          color: "#E6EDF3",
+        }}
+      >
+        Invest with
+      </h1>
+
+      <h1
+        style={{
+          fontSize: "clamp(34px,4.6vw,56px)",
+          fontWeight: 700,
+          lineHeight: 1.05,
+          letterSpacing: "-0.04em",
+          margin: "0 0 20px",
+          color: "#12C8FF",
+          transition: "opacity 0.3s, transform 0.3s",
+          opacity: wordVisible ? 1 : 0,
+          transform: wordVisible ? "translateY(0)" : "translateY(8px)",
+        }}
+      >
+        {ROTATE_WORDS[wordIdx]}.
+      </h1>
+
+      <p
+        style={{
+          fontSize: 15,
+          color: "#7D8590",
+          lineHeight: 1.65,
+          margin: "0 0 30px",
+          maxWidth: 430,
+        }}
+      >
+        Decode market trends, predict stock movement, and make smarter
+        investment decisions with real-time AI analytics.
+      </p>
+
+      <div style={{ display: "flex", gap: 12 }}>
+        <button
+          onClick={() => setPage("login")}
+          style={{
+            background: "#12C8FF",
+            color: "#010409",
+            border: "none",
+            borderRadius: 8,
+            padding: "12px 26px",
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: "pointer",
+          }}
+        >
+          Get Started
+        </button>
+      </div>
+    </div>
+
+    {/* Right — dashboard mockup */}
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        transition: "opacity 1.1s 0.3s, transform 1.1s 0.3s",
+        opacity: heroVisible ? 1 : 0,
+        transform: heroVisible ? "translateY(0)" : "translateY(30px)",
+        padding: "20px 10px",
+      }}
+    >
+      <HeroDashboard />
+    </div>
+  </div>
+</section>
+
+
       {/* ── SECTION 3: FEATURES ── */}
-      <section ref={featRef} style={{ maxWidth: 1080, margin: "0 auto", padding: "100px 48px" }}>
-        <div style={{ textAlign: "center", marginBottom: 64 }}>
-          <div style={{ fontFamily: "monospace", fontSize: 11, color: "#12C8FF", letterSpacing: "0.15em", marginBottom: 16 }}>CAPABILITIES</div>
-          <h2 style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", color: "#E6EDF3", margin: 0 }}>
-            Everything You Need to<br />Read the Market.
-          </h2>
+      <section ref={featRef} style={{ maxWidth: 980, margin: "0 auto", padding: "70px 36px" }}>
+  <div style={{ textAlign: "center", marginBottom: 42 }}>
+    <div style={{ fontFamily: "monospace", fontSize: 10, color: "#12C8FF", letterSpacing: "0.15em", marginBottom: 12 }}>
+      CAPABILITIES
+    </div>
+    <h2 style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.03em", color: "#E6EDF3", margin: 0 }}>
+      Everything You Need to<br />Read the Market.
+    </h2>
+  </div>
+
+  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 16 }}>
+    {FEATURES.map((f, i) => (
+      <div key={i} style={{
+        background: "#08111F",
+        border: "1px solid #1E2630",
+        borderRadius: 12,
+        padding: "24px 22px",
+        cursor: "default",
+        position: "relative",
+        overflow: "hidden",
+        transition: `opacity 0.6s ${i * 100}ms, transform 0.6s ${i * 100}ms, border-color 0.3s, box-shadow 0.3s`,
+        opacity: featInView ? 1 : 0,
+        transform: featInView ? "translateY(0)" : "translateY(28px)",
+      }}
+        onMouseEnter={(e) => { e.currentTarget.style.borderColor = f.color + "50"; e.currentTarget.style.boxShadow = `0 0 40px ${f.color}12`; }}
+        onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#1E2630"; e.currentTarget.style.boxShadow = "none"; }}>
+
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${f.color}60, transparent)` }} />
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
+          <span style={{ fontSize: 26 }}>{f.icon}</span>
+          <Sparkline color={f.color} width={56} height={22} up={true} />
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 20 }}>
-          {FEATURES.map((f, i) => (
-            <div key={i} style={{
-              background: "#08111F", border: "1px solid #1E2630", borderRadius: 14,
-              padding: "32px 28px", cursor: "default", position: "relative", overflow: "hidden",
-              transition: `opacity 0.6s ${i * 100}ms, transform 0.6s ${i * 100}ms, border-color 0.3s, box-shadow 0.3s`,
-              opacity: featInView ? 1 : 0,
-              transform: featInView ? "translateY(0)" : "translateY(28px)",
-            }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = f.color + "50"; e.currentTarget.style.boxShadow = `0 0 40px ${f.color}12`; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = "#1E2630"; e.currentTarget.style.boxShadow = "none"; }}>
-              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${f.color}60, transparent)` }} />
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18 }}>
-                <span style={{ fontSize: 32 }}>{f.icon}</span>
-                <Sparkline color={f.color} width={70} height={28} up={true} />
-              </div>
-              <h3 style={{ fontSize: 18, fontWeight: 600, color: "#E6EDF3", margin: "0 0 10px", letterSpacing: "-0.02em" }}>{f.title}</h3>
-              <p style={{ fontSize: 14, color: "#7D8590", lineHeight: 1.75, margin: 0 }}>{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+
+        <h3 style={{ fontSize: 16, fontWeight: 600, color: "#E6EDF3", margin: "0 0 8px", letterSpacing: "-0.02em" }}>
+          {f.title}
+        </h3>
+
+        <p style={{ fontSize: 13, color: "#7D8590", lineHeight: 1.6, margin: 0 }}>
+          {f.desc}
+        </p>
+      </div>
+    ))}
+  </div>
+</section> 
 
       {/* ── SECTION 4: DEMO ── */}
       <section style={{ background: "#060A10", borderTop: "1px solid #1E2630", borderBottom: "1px solid #1E2630", padding: "100px 48px" }}>
@@ -540,41 +686,6 @@ export default function HomePage({ setPage }) {
           {!demoPred && demoSearched && (
             <div style={{ color: "#7D8590", fontSize: 13, fontFamily: "monospace" }}>No data for that ticker. Try TSLA, AAPL, or NVDA.</div>
           )}
-        </div>
-      </section>
-
-      {/* ── SECTION 5: MARKET OVERVIEW ── */}
-      <section ref={mktRef} style={{ maxWidth: 1080, margin: "0 auto", padding: "100px 48px" }}>
-        <div style={{ marginBottom: 48 }}>
-          <div style={{ fontFamily: "monospace", fontSize: 11, color: "#12C8FF", letterSpacing: "0.15em", marginBottom: 12 }}>MARKET OVERVIEW</div>
-          <h2 style={{ fontSize: 36, fontWeight: 700, letterSpacing: "-0.03em", color: "#E6EDF3", margin: 0 }}>Live Market Pulse.</h2>
-        </div>
-        <div style={{
-          display: "flex", gap: 16,
-          transition: "opacity 0.7s, transform 0.7s",
-          opacity: mktInView ? 1 : 0,
-          transform: mktInView ? "translateY(0)" : "translateY(32px)",
-        }}>
-          <MarketPanel title="TOP GAINERS" items={GAINERS} accentColor="#12C8FF" />
-          <MarketPanel title="TOP LOSERS" items={LOSERS} accentColor="#FF6B6B" />
-          <MarketPanel title="TRENDING" items={TRENDING} accentColor="#53A8FF" />
-        </div>
-      </section>
-
-      {/* ── SECTION 6: ANALYTICS SHOWCASE ── */}
-      <section ref={analyticsRef} style={{ background: "#060A10", borderTop: "1px solid #1E2630", borderBottom: "1px solid #1E2630", padding: "100px 48px" }}>
-        <div style={{ maxWidth: 1080, margin: "0 auto" }}>
-          <div style={{ textAlign: "center", marginBottom: 56 }}>
-            <div style={{ fontFamily: "monospace", fontSize: 11, color: "#12C8FF", letterSpacing: "0.15em", marginBottom: 16 }}>ANALYTICS ENGINE</div>
-            <h2 style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", color: "#E6EDF3", margin: 0 }}>See Beyond the Charts.</h2>
-          </div>
-          <div style={{
-            transition: "opacity 0.8s, transform 0.8s",
-            opacity: analyticsInView ? 1 : 0,
-            transform: analyticsInView ? "scale(1)" : "scale(0.97)",
-          }}>
-            <AnalyticsShowcase />
-          </div>
         </div>
       </section>
 
@@ -746,7 +857,7 @@ export default function HomePage({ setPage }) {
           }}
             onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 12px 40px rgba(18,200,255,0.4)"; }}
             onMouseLeave={(e) => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = ""; }}>
-            Launch StockVision →
+            Get Started
           </button>
         </div>
       </section>
