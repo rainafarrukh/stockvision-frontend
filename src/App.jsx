@@ -11,6 +11,7 @@ import Login       from './pages/Login';
 import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
 import { STOCKS }  from './data/mockData';
+import { api }     from './api';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
 const GLOBAL_STYLES = `
@@ -66,7 +67,8 @@ const GLOBAL_STYLES = `
 export default function App() {
   const [page,          setPage]          = useState('home');
   const [selectedStock, setSelectedStock] = useState(STOCKS[0]);
-  const [user,          setUser]          = useState(null); // { name, email }
+  const [user,          setUser]          = useState(null); // { id, name, email, avatar, auth_provider }
+  const [checking,      setChecking]      = useState(!!localStorage.getItem('sv_token'));
 
   // Inject global styles once
   useEffect(() => {
@@ -78,15 +80,27 @@ export default function App() {
     }
   }, []);
 
+  // Stay logged in after a page refresh if the saved token still works
+  useEffect(() => {
+    if (!localStorage.getItem('sv_token')) return;
+    api('/auth/me')
+      .then(me => { setUser(me); setPage('dashboard'); })
+      .catch(() => localStorage.removeItem('sv_token'))
+      .finally(() => setChecking(false));
+  }, []);
+
   const handleLogin = (userData) => {
     setUser(userData);
     setPage('dashboard');
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('sv_token');
     setUser(null);
     setPage('login');
   };
+
+  if (checking) return null;
 
   // If not logged in, only show auth pages
   if (!user) {

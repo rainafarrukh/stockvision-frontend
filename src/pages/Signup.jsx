@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { api, isEmail } from '../api';
+import GoogleButton from '../components/GoogleButton';
 
 export default function Signup({ onSignup, goToLogin }) {
   const [name, setName]         = useState('');
@@ -9,16 +11,23 @@ export default function Signup({ onSignup, goToLogin }) {
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setError('');
     if (!name || !email || !password || !confirm) { setError('Please fill in all fields.'); return; }
+    if (name.trim().length < 2) { setError('Your name must be at least 2 characters.'); return; }
+    if (!isEmail(email)) { setError('Please enter a valid email address, like name@example.com.'); return; }
     if (password.length < 8)  { setError('Password must be at least 8 characters.'); return; }
     if (password !== confirm)  { setError('Passwords do not match.'); return; }
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const data = await api('/auth/signup', { method: 'POST', body: { name: name.trim(), email: email.trim(), password } });
+      localStorage.setItem('sv_token', data.access_token);
+      onSignup(data.user);
+    } catch (err) {
+      setError(err.message);
+    } finally {
       setLoading(false);
-      if (onSignup) onSignup({ name, email });
-    }, 1200);
+    }
   };
 
   const inputStyle = {
@@ -176,14 +185,7 @@ export default function Signup({ onSignup, goToLogin }) {
             <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
           </div>
 
-          <button style={{
-            width: '100%', padding: '11px 0',
-            background: 'var(--bg4)', border: '1px solid var(--border2)',
-            borderRadius: 7, color: 'var(--text2)',
-            fontFamily: 'var(--mono)', fontSize: 12, cursor: 'pointer',
-          }}>
-            Continue with Google
-          </button>
+          <GoogleButton onLogin={onSignup} setError={setError} />
 
           {/* Switch to login */}
           <div style={{ textAlign: 'center', marginTop: 24, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)' }}>
