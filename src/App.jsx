@@ -3,14 +3,16 @@ import Navbar      from './components/Navbar';
 import TickerTape  from './components/TickerTape';
 import Dashboard   from './pages/Dashboard';
 import Markets     from './pages/Markets';
-import StockDetail from './pages/StockDetail';
+import Stock       from './pages/Stock';
 import NewsFeed    from './pages/NewsFeed';
-import Predictions from './pages/Predictions';
 import UserProfile from './pages/UserProfile';
 import Login       from './pages/Login';
 import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
-import { STOCKS }  from './data/mockData';
+import ResetPassword from './pages/ResetPassword';
+import Ranking     from './pages/Ranking';
+import Compare     from './pages/Compare';
+import { api }     from './api';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
 const GLOBAL_STYLES = `
@@ -65,8 +67,10 @@ const GLOBAL_STYLES = `
 
 export default function App() {
   const [page,          setPage]          = useState('home');
-  const [selectedStock, setSelectedStock] = useState(STOCKS[0]);
-  const [user,          setUser]          = useState(null); // { name, email }
+  const [selectedStock, setSelectedStock] = useState('AAPL');
+  const [user,          setUser]          = useState(null); // { id, name, email, avatar, auth_provider }
+  const [resetToken,    setResetToken]    = useState(() => new URLSearchParams(window.location.search).get('reset'));
+  const [checking,      setChecking]      = useState(!!localStorage.getItem('sv_token'));
 
   // Inject global styles once
   useEffect(() => {
@@ -78,15 +82,32 @@ export default function App() {
     }
   }, []);
 
+  // Stay logged in after a page refresh if the saved token still works
+  useEffect(() => {
+    if (!localStorage.getItem('sv_token')) return;
+    api('/auth/me')
+      .then(me => { setUser(me); setPage('dashboard'); })
+      .catch(() => localStorage.removeItem('sv_token'))
+      .finally(() => setChecking(false));
+  }, []);
+
   const handleLogin = (userData) => {
     setUser(userData);
     setPage('dashboard');
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('sv_token');
     setUser(null);
     setPage('login');
   };
+
+  if (checking) return null;
+
+  // Opened from a password reset email (http://localhost:3000/?reset=...)
+  if (resetToken) {
+    return <ResetPassword token={resetToken} goToLogin={() => { window.history.replaceState(null, '', '/'); setResetToken(null); setPage('login'); }} />;
+  }
 
   // If not logged in, only show auth pages
   if (!user) {
@@ -95,7 +116,11 @@ export default function App() {
   }
 
   if (page === 'login') {
-    return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} />;
+    return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} goToForgot={() => setPage('forgot')} />;
+  }
+
+  if (page === 'forgot') {
+    return <ResetPassword goToLogin={() => setPage('login')} />;
   }
 
   if (page === 'home') {
@@ -108,10 +133,12 @@ export default function App() {
     switch (page) {
       case 'dashboard':   return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
       case 'markets':     return <Markets     setPage={setPage} setSelectedStock={setSelectedStock} />;
-      case 'stockdetail': return <StockDetail stock={selectedStock} setStock={setSelectedStock} />;
       case 'news':        return <NewsFeed />;
-      case 'predictions': return <Predictions />;
-      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} />;
+      case 'stockdetail':
+      case 'predictions': return <Stock       stock={selectedStock} setStock={setSelectedStock} page={page} setPage={setPage} />;
+      case 'compare':     return <Compare />;
+      case 'ranking':     return <Ranking     setPage={setPage} setSelectedStock={setSelectedStock} />;
+      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} setUser={setUser} setPage={setPage} setSelectedStock={setSelectedStock} />;
       case 'home': return <HomePage setPage={setPage} />;
       default:            return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
     }
@@ -120,7 +147,7 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
       <TickerTape />
-      <Navbar page={page} setPage={setPage} />
+      <Navbar page={page} setPage={setPage} user={user} />
       <main>{renderPage()}</main>
     </div>
   );

@@ -1,9 +1,15 @@
-import React from 'react';
-import { ALL_ASSETS } from '../data/mockData';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
 
 export default function TickerTape() {
-  const items = ALL_ASSETS
-    .map(s => `${s.ticker}  ${s.changePct > 0 ? '▲' : '▼'} ${Math.abs(s.changePct).toFixed(2)}%`)
+  const [quotes, setQuotes] = useState([]);
+
+  useEffect(() => {
+    api('/dashboard/ticker-tape').then(d => setQuotes(d.quotes || [])).catch(() => {});
+  }, []);
+
+  const items = quotes
+    .map(q => `${q.symbol}  ${q.price.toLocaleString()}  ${q.change_pct >= 0 ? '▲' : '▼'} ${Math.abs(q.change_pct).toFixed(2)}%`)
     .join('    ·    ');
 
   return (

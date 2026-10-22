@@ -1,9 +1,27 @@
-import React from 'react';
-import MiniChart from '../components/MiniChart';
-import { STOCKS } from '../data/mockData';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
+
+export const HORIZONS = [['1_day', '1 day'], ['1_week', '1 week'], ['2_weeks', '2 weeks'], ['3_weeks', '3 weeks'], ['4_weeks', '4 weeks']];
+export const signalColor = (label) => label === 'Leaning up' ? 'var(--green)' : label === 'Leaning down' ? 'var(--red)' : 'var(--text3)';
 
 export default function Markets({ setPage, setSelectedStock }) {
-  const assets = STOCKS;
+  const [horizon, setHorizon] = useState('1_week');
+  const [label,   setLabel]   = useState('');
+  const [text,    setText]    = useState('');
+  const [data,    setData]    = useState(null);
+  const [error,   setError]   = useState('');
+
+  useEffect(() => {
+    setData(null);
+    api(`/signals?horizon=${horizon}&limit=600`).then(setData).catch(err => setError(err.message));
+  }, [horizon]);
+
+  const rows = (data?.stocks || []).filter(s =>
+    (!label || s.signal === label) &&
+    (!text || s.ticker.includes(text.toUpperCase()) || (s.name || '').toLowerCase().includes(text.toLowerCase())));
+
+  const btn = (on) => ({ ...styles.badge, cursor: 'pointer', background: on ? 'rgba(0,207,255,0.12)' : 'none',
+    color: on ? 'var(--accent)' : 'var(--text2)', border: `1px solid ${on ? 'var(--accent)' : 'var(--border)'}` });
 
   return (
     <div style={styles.page}>
@@ -11,56 +29,68 @@ export default function Markets({ setPage, setSelectedStock }) {
       {/* Header */}
       <div style={styles.header}>
         <div>
-          <div style={styles.label}>REAL-TIME MARKETS</div>
-          <h1 style={styles.h1}>Market Overview</h1>
+          <div style={styles.label}>MARKET OVERVIEW {data && `· SIGNALS AS OF ${data.as_of}`}</div>
+          <h1 style={styles.h1}>Today's signal for every stock</h1>
         </div>
+        <input value={text} onChange={e => setText(e.target.value)} placeholder="Filter by ticker or name"
+          style={{ ...styles.badge, padding: '8px 12px', width: 220, background: 'var(--bg4)', border: '1px solid var(--border2)', color: 'var(--text)', outline: 'none' }} />
       </div>
+
+      {/* Horizon + signal filters */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+        {HORIZONS.map(([h, name]) => <button key={h} onClick={() => setHorizon(h)} style={btn(horizon === h)}>{name}</button>)}
+        <span style={{ width: 16 }} />
+        {['', 'Leaning up', 'Leaning down', 'No clear signal'].map(l => (
+          <button key={l} onClick={() => setLabel(l)} style={btn(label === l)}>
+            {l || 'All'}{data && l ? ` (${data.counts[l]})` : ''}
+          </button>
+        ))}
+      </div>
+
+      {error && <div style={{ color: 'var(--red)', marginBottom: 16 }}>{error}</div>}
+      {data && !data.counts['Leaning up'] && !data.counts['Leaning down'] && (
+        <div style={{ ...styles.label, letterSpacing: 0, fontSize: 12, color: 'var(--yellow)', marginBottom: 16 }}>
+          In testing, our model for this time frame didn't beat simply guessing "no change", so it doesn't make calls here.
+          Every stock shows no expected change and only its usual price range.
+        </div>
+      )}
 
       {/* Table */}
       <div style={styles.table}>
-
-        {/* Table Header */}
         <div style={styles.tableHead}>
           <span style={{ width: 80 }}>TICKER</span>
           <span style={{ flex: 1 }}>NAME</span>
-          <span style={{ width: 120 }}>PRICE</span>
-          <span style={{ width: 100 }}>CHANGE</span>
-          <span style={{ width: 100 }}>CHG %</span>
-          <span style={{ width: 140 }}>CHART</span>
-          <span style={{ width: 100 }}>SIGNAL</span>
+          <span style={{ width: 110 }}>PRICE</span>
+          <span style={{ width: 110 }}>EXPECTED</span>
+          <span style={{ width: 170 }}>LIKELY RANGE</span>
+          <span style={{ width: 130 }}>SIGNAL</span>
           <span style={{ width: 90 }}>CONFIDENCE</span>
         </div>
 
-        {/* Table Rows */}
-        {assets.map((s, i) => (
+        {!data && !error && <div style={{ ...styles.tableRow, color: 'var(--text3)', cursor: 'default' }}>Loading...</div>}
+        {rows.map(s => (
           <div
             key={s.ticker}
-            onClick={() => { setSelectedStock(s); setPage('stockdetail'); }}
+            onClick={() => { setSelectedStock(s.ticker); setPage('stockdetail'); }}
             style={styles.tableRow}
             onMouseEnter={e => e.currentTarget.style.background = 'var(--bg3)'}
             onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
           >
             <span style={{ width: 80, fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{s.ticker}</span>
             <span style={{ flex: 1, fontSize: 13 }}>{s.name}</span>
-            <span style={{ width: 120, fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 500 }}>${s.price.toLocaleString()}</span>
-            <span style={{ width: 100, fontFamily: 'var(--mono)', fontSize: 12, color: s.change >= 0 ? 'var(--green)' : 'var(--red)' }}>
-              {s.change >= 0 ? '+' : ''}{s.change.toFixed(2)}
+            <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 13 }}>${s.current_close.toFixed(2)}</span>
+            <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 12, color: s.change_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
+              {s.change_pct >= 0 ? '+' : ''}{s.change_pct.toFixed(2)}%
             </span>
-            <span style={{ width: 100, fontFamily: 'var(--mono)', fontSize: 12, color: s.changePct >= 0 ? 'var(--green)' : 'var(--red)' }}>
-              {s.changePct >= 0 ? '+' : ''}{s.changePct.toFixed(2)}%
+            <span style={{ width: 170, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)' }}>${s.low.toFixed(2)} to ${s.high.toFixed(2)}</span>
+            <span style={{ width: 130, fontFamily: 'var(--mono)', fontSize: 12, color: signalColor(s.signal) }}>{s.signal}</span>
+            <span style={{ width: 90, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)' }}>
+              {s.signal !== 'No clear signal' ? `${s.confidence_pct}%` : '-'}
             </span>
-            <span style={{ width: 140, height: 36 }}>
-              <MiniChart data={s.data} color={s.changePct >= 0 ? 'var(--green)' : 'var(--red)'} height={36} />
-            </span>
-            <span style={{ width: 100 }}>
-              <span style={{ ...styles.badge, background: s.direction === 'UP' ? 'rgba(5,232,122,0.15)' : 'rgba(255,61,90,0.15)', color: s.direction === 'UP' ? 'var(--green)' : 'var(--red)', border: `1px solid ${s.direction === 'UP' ? 'rgba(5,232,122,0.4)' : 'rgba(255,61,90,0.4)'}` }}>
-                {s.direction === 'UP' ? '▲ UP' : '▼ DOWN'}
-              </span>
-            </span>
-            <span style={{ width: 90, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)' }}>{s.confidence}%</span>
           </div>
         ))}
       </div>
+      {data && <div style={{ ...styles.label, marginTop: 16, lineHeight: 1.5, letterSpacing: 0 }}>{data.note}</div>}
     </div>
   );
 }

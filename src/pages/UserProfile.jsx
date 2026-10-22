@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
 
 // ── Modal wrapper ─────────────────────────────────────────────────────────────
 
@@ -18,182 +19,264 @@ function Modal({ title, onClose, children }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export default function UserProfile({ onLogout, user = { name: 'Zainab Shah', email: 'zainab@gmail.com', joined: 'January 2026' } }) {
-  const [modal,    setModal]    = useState(null);
-  const [username, setUsername] = useState(user.name);
-  const [editName, setEditName] = useState(user.name);
+const signalColor = { 'Leaning up': 'var(--green)', 'Leaning down': 'var(--red)' };
 
-  // change password state
+function SignalCell({ p }) {
+  if (!p) return <td style={s.td}><span style={{ color: 'var(--text3)' }}>-</span></td>;
+  const c = signalColor[p.label] || 'var(--text3)';
+  return (
+    <td style={s.td}>
+      <div style={{ color: c }}>{p.label === 'No clear signal' ? 'No clear' : p.label.replace('Leaning ', '')}</div>
+      <div style={{ fontSize: 10, color: 'var(--text3)' }}>
+        {p.change_pct >= 0 ? '+' : ''}{p.change_pct.toFixed(1)}%{p.label !== 'No clear signal' && ` · ${p.confidence_pct}%`}
+      </div>
+    </td>
+  );
+}
+
+export default function UserProfile({ onLogout, user, setUser, setPage, setSelectedStock }) {
+  const [modal,    setModal]    = useState(null);
+  const [editName, setEditName] = useState(user.name);
   const [current,  setCurrent]  = useState('');
   const [next,     setNext]     = useState('');
   const [confirm,  setConfirm]  = useState('');
-  const [pwMsg,    setPwMsg]    = useState('');
-  const [pwOk,     setPwOk]     = useState(false);
+  const [msg,      setMsg]      = useState('');
+  const [done,     setDone]     = useState(false);
+
+  const [stocks,   setStocks]   = useState(null);
+  const [note,     setNote]     = useState('');
+  const [ticker,   setTicker]   = useState('');
+  const [listErr,  setListErr]  = useState('');
+
+  const load = () => api('/watchlist').then(d => { setStocks(d.stocks); setNote(d.note); }).catch(err => setListErr(err.message));
+  useEffect(() => { load(); }, []);
+
+  const addStock = async () => {
+    setListErr('');
+    if (!ticker.trim()) return;
+    try {
+      await api(`/watchlist/${ticker.trim()}`, { method: 'POST' });
+      setTicker('');
+      load();
+    } catch (err) { setListErr(err.message); }
+  };
+
+  const removeStock = async (t) => {
+    try { await api(`/watchlist/${t}`, { method: 'DELETE' }); load(); } catch (err) { setListErr(err.message); }
+  };
 
   const closeModal = () => {
     setModal(null);
     setCurrent(''); setNext(''); setConfirm('');
-    setPwMsg(''); setPwOk(false);
-    setEditName(username);
+    setMsg(''); setDone(false);
+    setEditName(user.name);
   };
 
-  const handlePasswordChange = () => {
-    setPwMsg('');
-    if (!current || !next || !confirm) { setPwMsg('Please fill in all fields.'); return; }
-    if (next.length < 8)               { setPwMsg('New password must be at least 8 characters.'); return; }
-    if (next !== confirm)              { setPwMsg('Passwords do not match.'); return; }
-    setPwOk(true);
-    setTimeout(closeModal, 1500);
+  const run = async (call) => {
+    setMsg('');
+    try { await call(); } catch (err) { setMsg(err.message); }
   };
 
-  const handleUsernameSave = () => {
-    if (!editName.trim()) return;
-    setUsername(editName.trim());
-    closeModal();
-  };
+  const handleUsernameSave = () => run(async () => {
+    if (editName.trim().length < 2) { setMsg('Your username must be at least 2 characters.'); return; }
+    setUser(await api('/auth/me', { method: 'PATCH', body: { name: editName.trim() } }));
+    setDone(true);
+  });
 
-  const initials = username.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const handlePasswordChange = () => run(async () => {
+    if (!current || !next || !confirm) { setMsg('Please fill in all fields.'); return; }
+    if (next.length < 8)               { setMsg('New password must be at least 8 characters.'); return; }
+    if (next !== confirm)              { setMsg('Passwords do not match.'); return; }
+    await api('/auth/change-password', { method: 'POST', body: { current_password: current, new_password: next } });
+    setDone(true);
+  });
+
+  const handleDelete = () => run(async () => {
+    await api('/auth/delete', { method: 'DELETE' });
+    onLogout();
+  });
+
+  const initials = user.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const google = user.auth_provider === 'google';
+
+  const settings = [
+    ['username', '✎', 'Edit Username', 'Change the name shown on your account'],
+    ...(google ? [] : [['password', '🔒', 'Change Password', 'Update your account password']]),
+    ['logout', '→', 'Sign Out', 'Log out of your account'],
+    ['delete', '🗑', 'Delete Account', 'Permanently remove your account and your stocks'],
+  ];
 
   return (
     <div style={s.page}>
 
       {/* ── Header ── */}
-      <div style={{ marginBottom: 32 }}>
-        <div style={s.eyebrow}>ACCOUNT</div>
-        <h1 style={s.h1}>My Profile</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 }}>
+        <div>
+          <div style={s.eyebrow}>ACCOUNT</div>
+          <h1 style={s.h1}>My Profile</h1>
+        </div>
+        <button onClick={() => setModal('settings')} style={s.editNameBtn} title="Settings">⚙ Settings</button>
       </div>
 
       {/* ── Avatar + name block ── */}
       <div style={s.profileCard}>
-        <div style={s.avatar}>{initials}</div>
+        {user.avatar
+          ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" style={{ ...s.avatar, objectFit: 'cover' }} />
+          : <div style={s.avatar}>{initials}</div>}
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700 }}>{username}</div>
+          <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700 }}>{user.name}</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>{user.email}</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)', marginTop: 3 }}>
-            Member since {user.joined}
+            Signs in with {google ? 'Google' : 'email and password'}
           </div>
         </div>
-        <button onClick={() => { setEditName(username); setModal('username'); }} style={s.editNameBtn}>
-          Edit Username
-        </button>
       </div>
 
-      {/* ── Action list ── */}
-      <div style={s.actionList}>
-
-        <button onClick={() => setModal('password')} style={s.actionRow}>
-          <div style={s.actionLeft}>
-            <div style={s.actionIcon}>🔒</div>
-            <div>
-              <div style={s.actionTitle}>Change Password</div>
-              <div style={s.actionSub}>Update your account password</div>
-            </div>
+      {/* ── My Stocks ── */}
+      <div style={{ ...s.actionList, padding: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12 }}>
+          <div>
+            <div style={s.eyebrow}>MY STOCKS</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)' }}>Click a stock to see its full page and predictions</div>
           </div>
-          <div style={s.chevron}>›</div>
-        </button>
-
-        <div style={s.divider} />
-
-        <button onClick={() => setModal('logout')} style={s.actionRow}>
-          <div style={s.actionLeft}>
-            <div style={s.actionIcon}>→</div>
-            <div>
-              <div style={s.actionTitle}>Sign Out</div>
-              <div style={s.actionSub}>Log out of your account</div>
-            </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input value={ticker} onChange={e => setTicker(e.target.value.toUpperCase())} placeholder="Ticker, e.g. AAPL"
+              style={{ ...s.input, width: 160 }} onKeyDown={e => e.key === 'Enter' && addStock()} />
+            <button onClick={addStock} style={{ ...s.btn, width: 80 }}>Add</button>
           </div>
-          <div style={s.chevron}>›</div>
-        </button>
+        </div>
+        {listErr && <div style={{ ...s.errMsg, marginBottom: 12 }}>{listErr}</div>}
 
-        <div style={s.divider} />
-
-        <button onClick={() => setModal('delete')} style={s.actionRow}>
-          <div style={s.actionLeft}>
-            <div style={{ ...s.actionIcon, color: 'var(--red)' }}>🗑</div>
-            <div>
-              <div style={{ ...s.actionTitle, color: 'var(--red)' }}>Delete Account</div>
-              <div style={s.actionSub}>Permanently remove your account and data</div>
+        {!stocks ? <div style={s.actionSub}>Loading your stocks...</div>
+          : !stocks.length ? <div style={s.actionSub}>You haven't added any stocks yet. Type a ticker above and click Add.</div>
+          : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--mono)', fontSize: 12 }}>
+                <thead>
+                  <tr>{['STOCK', 'PRICE', 'NEXT WEEK', '1-YEAR RANK', ''].map(h => <th key={h} style={s.th}>{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {stocks.map(st => (
+                    <tr key={st.ticker} style={{ cursor: 'pointer' }} onClick={() => { setSelectedStock(st.ticker); setPage('stockdetail'); }}>
+                      <td style={s.td}>
+                        <div style={{ color: 'var(--accent)', fontWeight: 600 }}>{st.ticker}</div>
+                        <div style={{ fontSize: 10, color: 'var(--text3)' }}>{st.name}</div>
+                      </td>
+                      <td style={s.td}>
+                        {st.price ? <>
+                          <div>${st.price.close}</div>
+                          {st.price.change_pct !== null &&
+                            <div style={{ fontSize: 10, color: st.price.change_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                              {st.price.change_pct >= 0 ? '+' : ''}{st.price.change_pct}%
+                            </div>}
+                        </> : '-'}
+                      </td>
+                      <SignalCell p={st.signals['1_week']} />
+                      <td style={s.td}>
+                        {st.one_year ? <>
+                          <div>#{st.one_year.rank} of {st.one_year.of}</div>
+                          <div style={{ fontSize: 10, color: st.one_year.vs_market_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
+                            {st.one_year.vs_market_pct >= 0 ? '+' : ''}{st.one_year.vs_market_pct}% vs market
+                          </div>
+                        </> : <span style={{ color: 'var(--text3)' }}>Not ranked</span>}
+                      </td>
+                      <td style={s.td}>
+                        <button onClick={e => { e.stopPropagation(); removeStock(st.ticker); }} title="Remove"
+                          style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: 18, cursor: 'pointer' }}>×</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ ...s.actionSub, marginTop: 12, lineHeight: 1.5 }}>
+                Next week shows the expected change and, when it leans one way, how confident the model is.
+                Signals as of {stocks.find(x => x.signals_as_of)?.signals_as_of || 'N/A'}. {note}
+              </div>
             </div>
-          </div>
-          <div style={{ ...s.chevron, color: 'var(--red)' }}>›</div>
-        </button>
-
+          )}
       </div>
 
       {/* ── Modals ── */}
 
+      {modal === 'settings' && (
+        <Modal title="Settings" onClose={closeModal}>
+          <div style={{ ...s.actionList, margin: '0 -8px' }}>
+            {settings.map(([id, icon, title, sub], i) => (
+              <div key={id}>
+                {i > 0 && <div style={s.divider} />}
+                <button onClick={() => setModal(id)} style={s.actionRow}>
+                  <div style={s.actionLeft}>
+                    <div style={{ ...s.actionIcon, color: id === 'delete' ? 'var(--red)' : 'var(--text)' }}>{icon}</div>
+                    <div>
+                      <div style={{ ...s.actionTitle, color: id === 'delete' ? 'var(--red)' : 'var(--text)' }}>{title}</div>
+                      <div style={s.actionSub}>{sub}</div>
+                    </div>
+                  </div>
+                  <div style={s.chevron}>›</div>
+                </button>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
+
       {modal === 'username' && (
         <Modal title="Edit Username" onClose={closeModal}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <div style={s.inputLabel}>USERNAME</div>
-              <input
-                value={editName}
-                onChange={e => setEditName(e.target.value)}
-                placeholder="Enter new username"
-                style={s.input}
-                onKeyDown={e => e.key === 'Enter' && handleUsernameSave()}
-                autoFocus
-              />
+          {done ? <div style={s.okMsg}>Username updated.</div> : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <div style={s.inputLabel}>USERNAME</div>
+                <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="Enter new username"
+                  style={s.input} onKeyDown={e => e.key === 'Enter' && handleUsernameSave()} autoFocus />
+              </div>
+              {msg && <div style={s.errMsg}>{msg}</div>}
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button onClick={closeModal}         style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
+                <button onClick={handleUsernameSave} style={{ ...s.btn, flex: 1 }}>Save</button>
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={closeModal}         style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
-              <button onClick={handleUsernameSave} style={{ ...s.btn, flex: 1 }}>Save</button>
-            </div>
-          </div>
+          )}
         </Modal>
       )}
 
       {modal === 'password' && (
         <Modal title="Change Password" onClose={closeModal}>
-          {pwOk
-            ? <div style={{ textAlign: 'center', padding: '12px 0', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--green)' }}>
-                Password updated successfully!
-              </div>
-            : <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {[
-                  ['CURRENT PASSWORD', current, setCurrent, 'Current password'],
-                  ['NEW PASSWORD',     next,    setNext,    'Min. 8 characters'],
-                  ['CONFIRM PASSWORD', confirm, setConfirm, 'Repeat new password'],
-                ].map(([label, val, set, ph]) => (
-                  <div key={label}>
-                    <div style={s.inputLabel}>{label}</div>
-                    <input type="password" value={val} onChange={e => set(e.target.value)} placeholder={ph} style={s.input} />
-                  </div>
-                ))}
-                {pwMsg && <div style={s.errMsg}>{pwMsg}</div>}
-                <button onClick={handlePasswordChange} style={s.btn}>Update Password</button>
-              </div>
-          }
+          {done ? <div style={s.okMsg}>Password updated.</div> : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {[
+                ['CURRENT PASSWORD', current, setCurrent, 'Current password'],
+                ['NEW PASSWORD',     next,    setNext,    'Min. 8 characters'],
+                ['CONFIRM PASSWORD', confirm, setConfirm, 'Repeat new password'],
+              ].map(([label, val, set, ph]) => (
+                <div key={label}>
+                  <div style={s.inputLabel}>{label}</div>
+                  <input type="password" value={val} onChange={e => set(e.target.value)} placeholder={ph} style={s.input} />
+                </div>
+              ))}
+              {msg && <div style={s.errMsg}>{msg}</div>}
+              <button onClick={handlePasswordChange} style={s.btn}>Update Password</button>
+            </div>
+          )}
         </Modal>
       )}
 
       {modal === 'logout' && (
         <Modal title="Sign Out" onClose={closeModal}>
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text2)', marginBottom: 22, lineHeight: 1.7 }}>
-            Are you sure you want to sign out?
-          </p>
+          <p style={s.confirmText}>Are you sure you want to sign out?</p>
           <div style={{ display: 'flex', gap: 10 }}>
             <button onClick={closeModal} style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
-            <button onClick={() => { closeModal(); if (onLogout) onLogout(); }}
-              style={{ ...s.btn, background: 'rgba(255,61,90,0.15)', color: 'var(--red)', border: '1px solid rgba(255,61,90,0.3)', flex: 1 }}>
-              Sign Out
-            </button>
+            <button onClick={onLogout} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>Sign Out</button>
           </div>
         </Modal>
       )}
 
       {modal === 'delete' && (
         <Modal title="Delete Account" onClose={closeModal}>
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text2)', marginBottom: 22, lineHeight: 1.7 }}>
-            This will permanently delete your account and all associated data. This cannot be undone.
-          </p>
+          <p style={s.confirmText}>This will permanently delete your account and your stocks. This cannot be undone.</p>
+          {msg && <div style={{ ...s.errMsg, marginBottom: 14 }}>{msg}</div>}
           <div style={{ display: 'flex', gap: 10 }}>
             <button onClick={closeModal} style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
-            <button onClick={() => { closeModal(); if (onLogout) onLogout(); }}
-              style={{ ...s.btn, background: 'rgba(255,61,90,0.15)', color: 'var(--red)', border: '1px solid rgba(255,61,90,0.3)', flex: 1 }}>
-              Delete
-            </button>
+            <button onClick={handleDelete} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>Delete</button>
           </div>
         </Modal>
       )}
@@ -205,7 +288,7 @@ export default function UserProfile({ onLogout, user = { name: 'Zainab Shah', em
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = {
-  page:        { padding: '28px 24px', maxWidth: 600, margin: '0 auto', animation: 'fadeUp 0.3s ease' },
+  page:        { padding: '28px 24px', maxWidth: 1100, margin: '0 auto', animation: 'fadeUp 0.3s ease' },
   eyebrow:     { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.12em', marginBottom: 6 },
   h1:          { fontFamily: 'var(--display)', fontSize: 24, fontWeight: 700 },
 
@@ -247,5 +330,10 @@ const s = {
   inputLabel:  { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.08em', marginBottom: 6 },
   input:       { width: '100%', background: 'var(--bg4)', border: '1px solid var(--border2)', borderRadius: 6, padding: '10px 13px', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text)', outline: 'none' },
   btn:         { width: '100%', padding: '11px 0', background: 'var(--accent)', border: 'none', borderRadius: 7, color: '#020a12', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', cursor: 'pointer' },
+  th:          { textAlign: 'left', padding: '8px 10px', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.08em', borderBottom: '1px solid var(--border)' },
+  td:          { padding: '10px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' },
+  okMsg:       { textAlign: 'center', padding: '12px 0', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--green)' },
+  confirmText: { fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text2)', marginBottom: 22, lineHeight: 1.7 },
+  redBtn:      { background: 'rgba(255,61,90,0.15)', color: 'var(--red)', border: '1px solid rgba(255,61,90,0.3)' },
   errMsg:      { background: 'rgba(255,61,90,0.1)', border: '1px solid rgba(255,61,90,0.3)', borderRadius: 6, padding: '9px 13px', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--red)' },
 };

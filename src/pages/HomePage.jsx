@@ -1,61 +1,15 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 
 
 /* ─── CONSTANTS ─── */
 const ROTATE_WORDS = ["Vision", "Precision", "Confidence", "Clarity", "Insight"];
 
-const TICKER_DATA = [
-  { sym: "AAPL", val: "+2.3%", up: true }, { sym: "NVDA", val: "+4.8%", up: true },
-  { sym: "TSLA", val: "-1.2%", up: false }, { sym: "META", val: "+0.9%", up: true },
-  { sym: "BTC",  val: "+3.4%", up: true }, { sym: "AMZN", val: "+1.7%", up: true },
-  { sym: "MSFT", val: "+0.6%", up: true }, { sym: "GOOG", val: "-0.4%", up: false },
-  { sym: "AMD",  val: "+5.1%", up: true }, { sym: "NFLX", val: "-2.0%", up: false },
-  { sym: "SPY",  val: "+0.8%", up: true }, { sym: "QQQ",  val: "+1.1%", up: true },
-];
-
 const FEATURES = [
-  { icon: "📈", title: "AI Price Prediction", desc: "Forecast short-term market movement using transformer-based ML models trained on 10+ years of market data.", color: "#12C8FF" },
-  { icon: "📰", title: "News Sentiment Scanner", desc: "Analyze bullish and bearish impact of financial news, earnings calls, and SEC filings — instantly.", color: "#53A8FF" },
-  { icon: "💼", title: "Smart Portfolio Tracking", desc: "Monitor holdings, gains, losses, and get AI-driven optimization recommendations in real time.", color: "#B06AFF" },
-  { icon: "⚡", title: "Real-Time Trading Signals", desc: "Get breakout alerts, unusual volume spikes, momentum indicators, and options flow analysis.", color: "#53A8FF" },
+  { icon: "📈", title: "Predictions With Reasons", desc: "XGBoost and LSTM models trained on the S&P 500 predict 1 day to 4 weeks ahead, with a likely range and plain-language SHAP reasons.", color: "#12C8FF" },
+  { icon: "📰", title: "News Sentiment", desc: "Daily news for every stock, each article scored as positive, negative or neutral.", color: "#53A8FF" },
+  { icon: "🏆", title: "1-Year Ranking", desc: "Every S&P 500 stock ranked by how likely it is to beat the market over the next year, tested on 14 past years.", color: "#B06AFF" },
+  { icon: "⭐", title: "My Stocks", desc: "Keep your own list of stocks with their price, next week's signal and 1-year rank in one place.", color: "#53A8FF" },
 ];
-
-const GAINERS = [
-  { sym: "NVDA", pct: "+4.8%", price: "891.20" },
-  { sym: "AMD",  pct: "+5.1%", price: "172.44" },
-  { sym: "AAPL", pct: "+2.3%", price: "189.30" },
-  { sym: "META", pct: "+0.9%", price: "512.60" },
-];
-const LOSERS = [
-  { sym: "TSLA", pct: "-1.2%", price: "248.50" },
-  { sym: "NFLX", pct: "-2.0%", price: "621.10" },
-  { sym: "GOOG", pct: "-0.4%", price: "174.20" },
-  { sym: "INTC", pct: "-3.1%", price: "31.80" },
-];
-const TRENDING = [
-  { sym: "BTC",  pct: "+3.4%", price: "68,420" },
-  { sym: "PLTR", pct: "+6.2%", price: "24.40" },
-  { sym: "RIVN", pct: "+4.0%", price: "14.20" },
-  { sym: "SOFI", pct: "+2.8%", price: "8.90" },
-];
-
-const STATS = [
-  { end: 500, suffix: "+", label: "Stocks Monitored" },
-  { end: 95,  suffix: "%", label: "Sentiment Accuracy" },
-  { end: 24,  suffix: "/7", label: "Live Data Processing" },
-  { end: 10,  suffix: "K+", label: "Predictions Generated" },
-];
-
-const MOCK_PREDICTIONS = {
-  TSLA: { trend: "Bullish ↑", confidence: 82, sentiment: "Positive", rec: "Buy", color: "#12C8FF" },
-  AAPL: { trend: "Bullish ↑", confidence: 78, sentiment: "Positive", rec: "Hold", color: "12C8FF" },
-  NVDA: { trend: "Bullish ↑", confidence: 91, sentiment: "Very Positive", rec: "Buy", color: "12C8FF" },
-  META: { trend: "Neutral →", confidence: 61, sentiment: "Mixed", rec: "Hold", color: "#53A8FF" },
-  GOOG: { trend: "Bearish ↓", confidence: 67, sentiment: "Negative", rec: "Sell", color: "#FF6B6B" },
-  NFLX: { trend: "Bearish ↓", confidence: 72, sentiment: "Negative", rec: "Sell", color: "#FF6B6B" },
-  AMD:  { trend: "Bullish ↑", confidence: 85, sentiment: "Positive", rec: "Buy", color: "#12C8FF" },
-  BTC:  { trend: "Bullish ↑", confidence: 76, sentiment: "Positive", rec: "Buy", color: "#12C8FF" },
-};
 
 /* ─── HOOKS ─── */
 function useInView(threshold = 0.12) {
@@ -67,22 +21,6 @@ function useInView(threshold = 0.12) {
     return () => obs.disconnect();
   }, []);
   return [ref, inView];
-}
-
-function useCounter(end, active, duration = 1800) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let start = null;
-    const step = (ts) => {
-      if (!start) start = ts;
-      const prog = Math.min((ts - start) / duration, 1);
-      setCount(Math.floor(prog * end));
-      if (prog < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }, [active, end, duration]);
-  return count;
 }
 
 /* ─── MINI SPARKLINE ─── */
@@ -174,44 +112,6 @@ function BgGrid() {
   );
 }
 
-/* ─── STAT COUNTER ─── */
-function StatCard({ end, suffix, label, active }) {
-  const count = useCounter(end, active);
-  return (
-    <div style={{ textAlign: "center", padding: "32px 16px" }}>
-      <div style={{ fontSize: 48, fontWeight: 700, letterSpacing: "-0.04em", color: "#E6EDF3", fontFamily: "monospace", lineHeight: 1 }}>
-        {count}{suffix}
-      </div>
-      <div style={{ fontSize: 13, color: "#7D8590", marginTop: 10, letterSpacing: "0.05em" }}>{label}</div>
-    </div>
-  );
-}
-
-/* ─── MARKET PANEL ─── */
-function MarketPanel({ title, items, accentColor }) {
-  return (
-    <div style={{
-      background: "#08111F", border: `1px solid ${accentColor}30`,
-      borderRadius: 12, padding: "20px 20px 16px", flex: 1,
-      boxShadow: `0 0 30px ${accentColor}08`,
-    }}>
-      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", color: accentColor, marginBottom: 16, fontFamily: "monospace" }}>
-        {title}
-      </div>
-      {items.map((it) => (
-        <div key={it.sym} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "#E6EDF3", fontFamily: "monospace" }}>{it.sym}</div>
-            <div style={{ fontSize: 11, color: "#3D444D", marginTop: 1 }}>${it.price}</div>
-          </div>
-          <Sparkline color={accentColor} width={60} height={24} up={it.pct.startsWith("+")} />
-          <div style={{ fontSize: 13, fontWeight: 600, color: accentColor, fontFamily: "monospace", minWidth: 54, textAlign: "right" }}>{it.pct}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /* ─── HERO DASHBOARD MOCKUP ─── */
 function HeroDashboard() {
   return (
@@ -227,7 +127,7 @@ function HeroDashboard() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
         <span style={{ fontSize: 12, color: "#7D8590", fontFamily: "monospace" }}>STOCKVISION ANALYTICS</span>
-        <span style={{ fontSize: 11, color: "#12C8FF", background: "#12C8FF18", padding: "2px 8px", borderRadius: 4, fontFamily: "monospace" }}>● LIVE</span>
+        <span style={{ fontSize: 11, color: "#12C8FF", background: "#12C8FF18", padding: "2px 8px", borderRadius: 4, fontFamily: "monospace" }}>EXAMPLE</span>
       </div>
 
       {/* Candlestick */}
@@ -259,67 +159,12 @@ function HeroDashboard() {
   );
 }
 
-/* ─── ANALYTICS SHOWCASE ─── */
-function AnalyticsShowcase() {
-  return (
-    <div style={{
-      background: "#08111F", border: "1px solid #1E2630", borderRadius: 16,
-      padding: 24, display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gridTemplateRows: "auto auto",
-      gap: 16,
-    }}>
-      {/* Candlestick large */}
-      <div style={{ background: "#060A10", borderRadius: 10, padding: "16px", gridColumn: "1 / -1" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: "#7D8590", fontFamily: "monospace" }}>TSLA · AI FORECAST OVERLAY · 30D</span>
-          <span style={{ fontSize: 11, color: "#12C8FF", fontFamily: "monospace" }}>+4.2% predicted</span>
-        </div>
-        <CandleChart width={560} height={100} />
-      </div>
-      {/* Sentiment donut */}
-      <div style={{ background: "#060A10", borderRadius: 10, padding: 16, display: "flex", alignItems: "center", gap: 20 }}>
-        <DonutChart pct={82} color="#12C8FF" size={90} />
-        <div>
-          <div style={{ fontSize: 11, color: "#7D8590", fontFamily: "monospace", marginBottom: 6 }}>MARKET SENTIMENT</div>
-          <div style={{ fontSize: 14, color: "#E6EDF3", fontWeight: 600 }}>Strongly Bullish</div>
-          <div style={{ fontSize: 12, color: "#3D444D", marginTop: 4 }}>Based on 12,400 signals</div>
-        </div>
-      </div>
-      {/* AI confidence meter */}
-      <div style={{ background: "#060A10", borderRadius: 10, padding: 16 }}>
-        <div style={{ fontSize: 11, color: "#7D8590", fontFamily: "monospace", marginBottom: 12 }}>AI CONFIDENCE METER</div>
-        {[{ label: "TSLA", pct: 82, col: "#12C8FF" }, { label: "NVDA", pct: 91, col: "#53A8FF" }, { label: "META", pct: 61, col: "#53A8FF" }].map((item) => (
-          <div key={item.label} style={{ marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-              <span style={{ fontSize: 11, color: "#7D8590", fontFamily: "monospace" }}>{item.label}</span>
-              <span style={{ fontSize: 11, color: item.col, fontFamily: "monospace" }}>{item.pct}%</span>
-            </div>
-            <div style={{ height: 4, background: "#1E2630", borderRadius: 2 }}>
-              <div style={{ height: "100%", width: `${item.pct}%`, background: item.col, borderRadius: 2, transition: "width 1s ease" }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ─── MAIN COMPONENT ─── */
 export default function HomePage({ setPage }) {
   const [wordIdx, setWordIdx] = useState(0);
-  const isLoggedIn = !!localStorage.getItem("stockvision_user");
   const [wordVisible, setWordVisible] = useState(true);
   const [heroVisible, setHeroVisible] = useState(false);
-  const [demoTicker, setDemoTicker] = useState("");
-  const [demoPred, setDemoPred] = useState(null);
-  const [demoSearched, setDemoSearched] = useState(false);
-
-  const [statsRef, statsInView] = useInView(0.3);
   const [featRef, featInView] = useInView(0.1);
-  const [howRef, howInView] = useInView(0.1);
-  const [mktRef, mktInView] = useInView(0.1);
-  const [analyticsRef, analyticsInView] = useInView(0.1);
 
   useEffect(() => { setTimeout(() => setHeroVisible(true), 100); }, []);
 
@@ -333,17 +178,6 @@ export default function HomePage({ setPage }) {
     }, 2200);
     return () => clearInterval(t);
   }, []);
-
-  const handleDemo = useCallback(() => {
-    const key = demoTicker.toUpperCase().trim();
-    if (!key) return;
-    const pred = MOCK_PREDICTIONS[key] || {
-      trend: "Neutral →", confidence: Math.floor(55 + Math.random() * 30),
-      sentiment: "Mixed", rec: "Hold", color: "#53A8FF",
-    };
-    setDemoPred(pred);
-    setDemoSearched(true);
-  }, [demoTicker]);
 
   return (
     <div style={{ background: "#020814", minHeight: "100vh", color: "#E6EDF3", fontFamily: "'Plus Jakarta Sans', sans-serif", overflowX: "hidden" }}>
@@ -362,18 +196,7 @@ export default function HomePage({ setPage }) {
           <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.03em" }}>StockVision</span>
         </div>
         <div style={{ display: "flex", gap: 28, fontSize: 13.5, color: "#7D8590", alignItems: "center" }}>
-  {isLoggedIn ? (
-    <>
-      <span onClick={() => setPage("dashboard")} style={{ cursor: "pointer" }}>Dashboard</span>
-      <span onClick={() => setPage("predictions")} style={{ cursor: "pointer" }}>Predictions</span>
-      <span onClick={() => setPage("market")} style={{ cursor: "pointer" }}>Markets</span>
-      <span onClick={() => setPage("portfolio")} style={{ cursor: "pointer" }}>Portfolio</span>
-      <span onClick={() => setPage("alerts")} style={{ cursor: "pointer" }}>Alerts</span>
-    </>
-  ) : (
-    <>
       <span style={{ cursor: "pointer" }} onClick={() => featRef.current?.scrollIntoView({ behavior: "smooth" })}>Features</span>
-      <span style={{ cursor: "pointer" }} onClick={() => window.scrollTo({ top: 1500, behavior: "smooth" })}>Demo</span>
       <span style={{ cursor: "pointer" }} onClick={() => window.scrollTo({ top: 2500, behavior: "smooth" })}>Workflow</span>
 
       <button
@@ -404,8 +227,6 @@ export default function HomePage({ setPage }) {
       >
         Sign Up
       </button>
-    </>
-  )}
 </div>
       </nav>
 
@@ -539,7 +360,7 @@ export default function HomePage({ setPage }) {
         }}
       >
         Decode market trends, predict stock movement, and make smarter
-        investment decisions with real-time AI analytics.
+        investment decisions with daily AI analytics.
       </p>
 
       <div style={{ display: "flex", gap: 12 }}>
@@ -625,69 +446,6 @@ export default function HomePage({ setPage }) {
     ))}
   </div>
 </section> 
-
-      {/* ── SECTION 4: DEMO ── */}
-      <section style={{ background: "#060A10", borderTop: "1px solid #1E2630", borderBottom: "1px solid #1E2630", padding: "100px 48px" }}>
-        <div style={{ maxWidth: 680, margin: "0 auto", textAlign: "center" }}>
-          <div style={{ fontFamily: "monospace", fontSize: 11, color: "#12C8FF", letterSpacing: "0.15em", marginBottom: 16 }}>LIVE DEMO</div>
-          <h2 style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", color: "#E6EDF3", margin: "0 0 12px" }}>Test the Vision.</h2>
-          <p style={{ fontSize: 14, color: "#7D8590", marginBottom: 40 }}>Type any ticker symbol and see AI predictions instantly.</p>
-
-          <div style={{ display: "flex", gap: 10, marginBottom: 32 }}>
-            <input
-              value={demoTicker}
-              onChange={(e) => { setDemoTicker(e.target.value.toUpperCase()); setDemoSearched(false); setDemoPred(null); }}
-              onKeyDown={(e) => e.key === "Enter" && handleDemo()}
-              placeholder="Search ticker symbol... (TSLA, AAPL, NVDA)"
-              style={{
-                flex: 1, background: "#0D1117", border: "1px solid #1E2630",
-                borderRadius: 8, padding: "14px 18px", color: "#E6EDF3",
-                fontSize: 14, fontFamily: "monospace", outline: "none",
-                transition: "border-color 0.2s",
-              }}
-              onFocus={(e) => (e.target.style.borderColor = "#00FFB250")}
-              onBlur={(e) => (e.target.style.borderColor = "#1E2630")}
-            />
-            <button onClick={handleDemo} style={{
-              background: "#12C8FF", color: "#010409", border: "none",
-              borderRadius: 8, padding: "14px 24px", fontSize: 14, fontWeight: 700, cursor: "pointer",
-              transition: "opacity 0.2s",
-            }}>Predict</button>
-          </div>
-
-          {demoPred && (
-            <div style={{
-              background: "#08111F", border: `1px solid ${demoPred.color}30`,
-              borderRadius: 14, padding: "28px 32px",
-              animation: "fadeUp 0.4s ease",
-              boxShadow: `0 0 40px ${demoPred.color}0A`,
-            }}>
-              <div style={{ fontFamily: "monospace", fontSize: 11, color: "#7D8590", marginBottom: 20 }}>
-                AI PREDICTION FOR {demoTicker}
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
-                {[
-                  ["TREND", demoPred.trend],
-                  ["CONFIDENCE", `${demoPred.confidence}%`],
-                  ["SENTIMENT", demoPred.sentiment],
-                  ["RECOMMENDATION", demoPred.rec],
-                ].map(([label, val]) => (
-                  <div key={label} style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 10, color: "#3D444D", fontFamily: "monospace", marginBottom: 8 }}>{label}</div>
-                    <div style={{ fontSize: 16, fontWeight: 600, color: demoPred.color, fontFamily: "monospace" }}>{val}</div>
-                  </div>
-                ))}
-              </div>
-              <div style={{ height: 4, background: "#1E2630", borderRadius: 2, marginTop: 24 }}>
-                <div style={{ height: "100%", width: `${demoPred.confidence}%`, background: demoPred.color, borderRadius: 2, transition: "width 1s ease" }} />
-              </div>
-            </div>
-          )}
-          {!demoPred && demoSearched && (
-            <div style={{ color: "#7D8590", fontSize: 13, fontFamily: "monospace" }}>No data for that ticker. Try TSLA, AAPL, or NVDA.</div>
-          )}
-        </div>
-      </section>
 
       {/* ── SECTION 7: HOW IT WORKS ── */}
      {/* ================= HOW STOCKVISION WORKS ================= */}
@@ -847,9 +605,9 @@ export default function HomePage({ setPage }) {
             Ready to See What<br />the Market Misses?
           </h2>
           <p style={{ fontSize: 16, color: "#7D8590", marginBottom: 44, lineHeight: 1.7 }}>
-            Join thousands of traders who see the signal, not the noise.
+            Create a free account and see today's signals for every S&P 500 stock.
           </p>
-          <button style={{
+          <button onClick={() => setPage("signup")} style={{
             background: "#12C8FF", color: "#010409", border: "none",
             borderRadius: 10, padding: "16px 44px", fontSize: 16, fontWeight: 700,
             cursor: "pointer", letterSpacing: "-0.01em",
