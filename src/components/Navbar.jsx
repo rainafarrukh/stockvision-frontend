@@ -6,6 +6,7 @@ const links = [
   { id: 'stockdetail', label: 'Stock'            },
   { id: 'news',        label: 'News & Sentiment' },
   { id: 'ranking',     label: '1-Year Ranking'   },
+  { id: 'compare',     label: 'Compare'          },
 ];
 
 export default function Navbar({ page, setPage, user }) {  return (

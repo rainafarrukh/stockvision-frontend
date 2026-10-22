@@ -10,9 +10,11 @@ export default function Dashboard({ setPage, setSelectedStock }) {
   const openStock = (t) => { setSelectedStock(t); setPage('stockdetail'); };
   const [data,  setData]  = useState(saved);
   const [error, setError] = useState('');
+  const [record, setRecord] = useState(null);
 
   useEffect(() => {
     api('/dashboard').then(d => { saved = d; setData(d); }).catch(err => !saved && setError(err.message));
+    api('/track-record').then(d => setRecord(d.by_horizon['1_week'])).catch(() => {});
   }, []);
 
   if (error) return <div style={styles.page}><div style={{ color: 'var(--red)' }}>{error}</div></div>;
@@ -116,7 +118,7 @@ export default function Dashboard({ setPage, setSelectedStock }) {
               <div>
                 <div style={{ fontSize: 13, lineHeight: 1.4, marginBottom: 3 }}>{n.headline}</div>
                 <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)' }}>
-                  {n.ticker} · {n.source} · {new Date(n.date).toLocaleDateString()} · {n.mood}
+                  {n.tickers.join(', ')} · {n.source} · {new Date(n.date).toLocaleDateString()} · {n.mood}
                 </div>
               </div>
             </a>
@@ -137,6 +139,12 @@ export default function Dashboard({ setPage, setSelectedStock }) {
               </div>
             ))}
           </div>
+          {record?.checked > 0 && (
+            <div style={{ ...styles.cardSub, color: 'var(--text2)', marginTop: 14, lineHeight: 1.5 }}>
+              On real days so far, 1-week predictions got the direction right {record.direction_right_pct}% of the time
+              ({record.checked.toLocaleString()} checked).
+            </div>
+          )}
           <button
             onClick={() => setPage('markets')}
             style={styles.btn}

@@ -10,6 +10,7 @@ import Login       from './pages/Login';
 import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
 import Ranking     from './pages/Ranking';
+import Compare     from './pages/Compare';
 import { api }     from './api';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
@@ -124,6 +125,7 @@ export default function App() {
       case 'news':        return <NewsFeed />;
       case 'stockdetail':
       case 'predictions': return <Stock       stock={selectedStock} setStock={setSelectedStock} page={page} setPage={setPage} />;
+      case 'compare':     return <Compare />;
       case 'ranking':     return <Ranking     setPage={setPage} setSelectedStock={setSelectedStock} />;
       case 'profile':     return <UserProfile onLogout={handleLogout} user={user} setUser={setUser} setPage={setPage} setSelectedStock={setSelectedStock} />;
       case 'home': return <HomePage setPage={setPage} />;
