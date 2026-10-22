@@ -9,6 +9,7 @@ import UserProfile from './pages/UserProfile';
 import Login       from './pages/Login';
 import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
+import ResetPassword from './pages/ResetPassword';
 import Ranking     from './pages/Ranking';
 import Compare     from './pages/Compare';
 import { api }     from './api';
@@ -68,6 +69,7 @@ export default function App() {
   const [page,          setPage]          = useState('home');
   const [selectedStock, setSelectedStock] = useState('AAPL');
   const [user,          setUser]          = useState(null); // { id, name, email, avatar, auth_provider }
+  const [resetToken,    setResetToken]    = useState(() => new URLSearchParams(window.location.search).get('reset'));
   const [checking,      setChecking]      = useState(!!localStorage.getItem('sv_token'));
 
   // Inject global styles once
@@ -102,6 +104,11 @@ export default function App() {
 
   if (checking) return null;
 
+  // Opened from a password reset email (http://localhost:3000/?reset=...)
+  if (resetToken) {
+    return <ResetPassword token={resetToken} goToLogin={() => { window.history.replaceState(null, '', '/'); setResetToken(null); setPage('login'); }} />;
+  }
+
   // If not logged in, only show auth pages
   if (!user) {
   if (page === 'signup') {
@@ -109,7 +116,11 @@ export default function App() {
   }
 
   if (page === 'login') {
-    return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} />;
+    return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} goToForgot={() => setPage('forgot')} />;
+  }
+
+  if (page === 'forgot') {
+    return <ResetPassword goToLogin={() => setPage('login')} />;
   }
 
   if (page === 'home') {

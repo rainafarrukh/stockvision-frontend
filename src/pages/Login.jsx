@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { api, isEmail } from '../api';
 import GoogleButton from '../components/GoogleButton';
 
-export default function Login({ onLogin, goToSignup }) {
+export default function Login({ onLogin, goToSignup, goToForgot }) {
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -94,7 +94,7 @@ export default function Login({ onLogin, goToSignup }) {
             </div>
 
             <div style={{ textAlign: 'right', marginTop: -8 }}>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', cursor: 'pointer', textDecoration: 'underline' }}>
+              <span onClick={goToForgot} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', cursor: 'pointer', textDecoration: 'underline' }}>
                 Forgot password?
               </span>
             </div>

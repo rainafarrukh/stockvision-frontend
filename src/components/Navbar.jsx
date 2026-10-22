@@ -38,7 +38,7 @@ export default function Navbar({ page, setPage, user }) {  return (
       {/* Time + Avatar */}
       <div style={styles.right}>
         <span style={styles.time}>
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} EST
+          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW YORK
         </span>
         <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">{user.name[0].toUpperCase()}</div>
       </div>
