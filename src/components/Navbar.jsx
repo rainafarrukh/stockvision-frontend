@@ -5,7 +5,7 @@ const links = [
   { id: 'markets',     label: 'Markets'          },
   { id: 'stockdetail', label: 'Stock Detail'     },
   { id: 'news',        label: 'News & Sentiment' },
-  { id: 'predictions', label: 'AI Predictions'   },
+  { id: 'predictions', label: 'Predictions'      },
 ];
 
 export default function Navbar({ page, setPage, user }) {  return (

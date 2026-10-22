@@ -6,7 +6,8 @@ const color = (v) => (v >= 0 ? 'var(--green)' : 'var(--red)');
 const moodColor = { Positive: 'var(--green)', Negative: 'var(--red)', Neutral: 'var(--yellow)' };
 let saved = null;   // last dashboard, shown straight away when you come back to this page
 
-export default function Dashboard({ setPage }) {
+export default function Dashboard({ setPage, setSelectedStock }) {
+  const openStock = (t) => { setSelectedStock(t); setPage('stockdetail'); };
   const [data,  setData]  = useState(saved);
   const [error, setError] = useState('');
 
@@ -35,7 +36,7 @@ export default function Dashboard({ setPage }) {
   ];
 
   const moverRow = (s) => (
-    <div key={s.ticker} style={styles.moverRow}>
+    <div key={s.ticker} style={styles.moverRow} onClick={() => openStock(s.ticker)}>
       <div style={styles.tickerBox}>{s.ticker}</div>
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 13, fontWeight: 500 }}>{s.name || s.ticker}</div>
@@ -85,7 +86,7 @@ export default function Dashboard({ setPage }) {
           <div style={styles.label}>TOP OF THE 1-YEAR RANKING</div>
           <div style={{ marginTop: 12 }}>
             {top_ranked.length ? top_ranked.map(r => (
-              <div key={r.ticker} style={styles.moverRow}>
+              <div key={r.ticker} style={styles.moverRow} onClick={() => openStock(r.ticker)}>
                 <div style={styles.tickerBox}>#{r.rank}</div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 13, fontWeight: 500 }}>{r.ticker}</div>
@@ -165,7 +166,7 @@ const styles = {
   cardSub:     { fontFamily: 'var(--mono)', fontSize: 11 },
   cardHeader:  { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   sectionTitle:{ fontSize: 15, fontWeight: 600, marginTop: 2 },
-  moverRow:    { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px', borderRadius: 6, transition: 'background 0.15s' },
+  moverRow:    { display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', padding: '8px 10px', borderRadius: 6, transition: 'background 0.15s' },
   tickerBox:   { width: 36, height: 36, borderRadius: 6, background: 'var(--bg4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 10, fontWeight: 600, color: 'var(--accent)', flexShrink: 0 },
   newsRow:     { display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--border)' },
   newsDot:     { width: 8, height: 8, borderRadius: '50%', marginTop: 4, flexShrink: 0 },

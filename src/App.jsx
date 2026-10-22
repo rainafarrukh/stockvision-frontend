@@ -10,7 +10,6 @@ import UserProfile from './pages/UserProfile';
 import Login       from './pages/Login';
 import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
-import { STOCKS }  from './data/mockData';
 import { api }     from './api';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
@@ -66,7 +65,7 @@ const GLOBAL_STYLES = `
 
 export default function App() {
   const [page,          setPage]          = useState('home');
-  const [selectedStock, setSelectedStock] = useState(STOCKS[0]);
+  const [selectedStock, setSelectedStock] = useState('AAPL');
   const [user,          setUser]          = useState(null); // { id, name, email, avatar, auth_provider }
   const [checking,      setChecking]      = useState(!!localStorage.getItem('sv_token'));
 
