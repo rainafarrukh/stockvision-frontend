@@ -1,9 +1,31 @@
-import React, { useState } from 'react';
-import { NEWS } from '../data/mockData';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
+
+const moodColor = { Positive: 'var(--green)', Negative: 'var(--red)', Neutral: 'var(--yellow)' };
 
 export default function NewsFeed() {
   const [filter, setFilter] = useState('all');
-  const filtered = filter === 'all' ? NEWS : NEWS.filter(n => n.sentiment === filter);
+  const [days,   setDays]   = useState(7);
+  const [ticker, setTicker] = useState('');
+  const [typed,  setTyped]  = useState('');
+  const [data,   setData]   = useState(null);
+  const [error,  setError]  = useState('');
+
+  useEffect(() => {
+    setError('');
+    const params = `days=${days}&limit=100${filter !== 'all' ? `&mood=${filter}` : ''}${ticker ? `&ticker=${ticker}` : ''}`;
+    api(`/news?${params}`).then(setData).catch(err => { setData(null); setError(err.message); });
+  }, [filter, days, ticker]);
+
+  // The same story is often saved once for every company it mentions: show it once, with all its tickers.
+  const articles = [];
+  const seen = {};
+  for (const n of data?.articles || []) {
+    const key = n.url || n.headline;
+    if (seen[key]) { if (!seen[key].tickers.includes(n.ticker)) seen[key].tickers.push(n.ticker); continue; }
+    seen[key] = { ...n, tickers: [n.ticker] };
+    articles.push(seen[key]);
+  }
 
   return (
     <div style={styles.page}>
@@ -11,72 +33,88 @@ export default function NewsFeed() {
       {/* Header */}
       <div style={styles.header}>
         <div>
-          <div style={styles.label}>MARKET INTELLIGENCE</div>
-          <h1 style={styles.h1}>News & Sentiment Analysis</h1>
+          <div style={styles.label}>MARKET INTELLIGENCE {data && `· MOODS SCORED BY ${data.scored_by.toUpperCase()}`}</div>
+          <h1 style={styles.h1}>News & Sentiment {ticker && `for ${ticker}`}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {['all', 'positive', 'negative', 'neutral'].map(f => {
-            const col = f === 'positive' ? 'var(--green)' : f === 'negative' ? 'var(--red)' : f === 'neutral' ? 'var(--yellow)' : 'var(--accent)';
-            return (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                style={{ ...styles.filterBtn, borderColor: filter === f ? col : 'var(--border)', color: filter === f ? col : 'var(--text3)', background: filter === f ? 'var(--bg4)' : 'none' }}
-              >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
-              </button>
-            );
-          })}
+          <input value={typed} onChange={e => setTyped(e.target.value.toUpperCase())}
+            onKeyDown={e => e.key === 'Enter' && setTicker(typed.trim())}
+            placeholder="Ticker (empty = all)" style={{ ...styles.filterBtn, width: 170, background: 'var(--bg4)', color: 'var(--text)', borderColor: 'var(--border2)', outline: 'none' }} />
+          <button onClick={() => setTicker(typed.trim())} style={{ ...styles.filterBtn, borderColor: 'var(--accent)', color: 'var(--accent)', background: 'none' }}>Show</button>
         </div>
       </div>
 
-      {/* Sentiment Summary Cards */}
-      <div style={styles.summaryRow}>
-        {[
-          { label: 'POSITIVE', count: NEWS.filter(n => n.sentiment === 'positive').length, color: 'var(--green)',  icon: '▲' },
-          { label: 'NEUTRAL',  count: NEWS.filter(n => n.sentiment === 'neutral').length,  color: 'var(--yellow)', icon: '●' },
-          { label: 'NEGATIVE', count: NEWS.filter(n => n.sentiment === 'negative').length, color: 'var(--red)',    icon: '▼' },
-        ].map(s => (
-          <div key={s.label} style={{ ...styles.summCard, borderColor: s.color + '55' }}>
-            <div style={styles.label}>{s.label} SIGNALS</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 32, fontWeight: 700, color: s.color, marginTop: 6 }}>{s.icon} {s.count}</div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>articles today</div>
-          </div>
+      {/* Filters */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+        {['all', 'positive', 'negative', 'neutral'].map(f => {
+          const col = f === 'positive' ? 'var(--green)' : f === 'negative' ? 'var(--red)' : f === 'neutral' ? 'var(--yellow)' : 'var(--accent)';
+          return (
+            <button key={f} onClick={() => setFilter(f)}
+              style={{ ...styles.filterBtn, borderColor: filter === f ? col : 'var(--border)', color: filter === f ? col : 'var(--text3)', background: filter === f ? 'var(--bg4)' : 'none' }}>
+              {f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
+          );
+        })}
+        <span style={{ width: 16 }} />
+        {[[1, 'Last day'], [7, 'Last week'], [30, 'Last month']].map(([d, name]) => (
+          <button key={d} onClick={() => setDays(d)}
+            style={{ ...styles.filterBtn, borderColor: days === d ? 'var(--accent)' : 'var(--border)', color: days === d ? 'var(--accent)' : 'var(--text3)', background: days === d ? 'var(--bg4)' : 'none' }}>
+            {name}
+          </button>
         ))}
       </div>
 
-      {/* News Articles */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {filtered.map((n, i) => {
-          const col = n.sentiment === 'positive' ? 'var(--green)' : n.sentiment === 'negative' ? 'var(--red)' : 'var(--yellow)';
-          return (
-            <div key={n.id} style={{ ...styles.articleCard, borderLeft: `3px solid ${col}`, animationDelay: `${i * 0.05}s` }}>
-              <div style={styles.articleInner}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 15, fontWeight: 500, marginBottom: 8, lineHeight: 1.4 }}>{n.title}</div>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={styles.meta}>{n.source}</span>
-                    <span style={styles.meta}>·</span>
-                    <span style={styles.meta}>{n.time}</span>
-                    {n.tickers.map(t => (
-                      <span key={t} style={styles.tickerTag}>{t}</span>
-                    ))}
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={styles.label}>SENTIMENT SCORE</div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 26, fontWeight: 700, color: col, marginTop: 2 }}>
-                    {n.score.toFixed(2)}
-                  </div>
-                  <div style={styles.scoreBar}>
-                    <div style={{ height: '100%', width: `${n.score * 100}%`, background: col, borderRadius: 2 }} />
-                  </div>
-                </div>
+      {error && <div style={{ color: 'var(--red)', marginBottom: 16 }}>{error}</div>}
+      {!data && !error && <div style={styles.label}>LOADING NEWS...</div>}
+
+      {data && <>
+        {/* Sentiment Summary Cards */}
+        <div style={styles.summaryRow}>
+          {[['Positive', '▲'], ['Neutral', '●'], ['Negative', '▼']].map(([m, icon]) => (
+            <div key={m} style={{ ...styles.summCard, borderColor: moodColor[m] + '55' }}>
+              <div style={styles.label}>{m.toUpperCase()} ARTICLES</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 32, fontWeight: 700, color: moodColor[m], marginTop: 6 }}>{icon} {data.counts[m].toLocaleString()}</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>
+                {new Date(data.from).toLocaleDateString()} to {new Date(data.to).toLocaleDateString()}
               </div>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+
+        {/* News Articles (newest 50) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {articles.map((n, i) => {
+            const col = moodColor[n.mood];
+            return (
+              <a key={i} href={n.url} target="_blank" rel="noreferrer"
+                style={{ ...styles.articleCard, borderLeft: `3px solid ${col}`, color: 'inherit', textDecoration: 'none', display: 'block' }}>
+                <div style={styles.articleInner}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 15, fontWeight: 500, marginBottom: 6, lineHeight: 1.4 }}>{n.headline}</div>
+                    {n.summary && <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 8, lineHeight: 1.5 }}>{n.summary.slice(0, 220)}{n.summary.length > 220 && '...'}</div>}
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span style={styles.meta}>{n.source}</span>
+                      <span style={styles.meta}>·</span>
+                      <span style={styles.meta}>{new Date(n.date).toLocaleString()}</span>
+                      {n.tickers.map(t => <span key={t} style={styles.tickerTag}>{t}</span>)}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={styles.label}>{n.mood.toUpperCase()}</div>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 26, fontWeight: 700, color: col, marginTop: 2 }}>
+                      {n.sentiment_score >= 0 ? '+' : ''}{n.sentiment_score.toFixed(2)}
+                    </div>
+                    <div style={styles.scoreBar}>
+                      <div style={{ height: '100%', width: `${Math.min(Math.abs(n.sentiment_score), 1) * 100}%`, background: col, borderRadius: 2 }} />
+                    </div>
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+        <div style={{ ...styles.meta, marginTop: 16 }}>Scores go from -1 (very negative) to +1 (very positive). Showing the newest stories. The totals above count a story once for each stock it's filed under.</div>
+      </>}
     </div>
   );
 }
