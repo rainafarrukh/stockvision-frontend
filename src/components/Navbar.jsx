@@ -8,7 +8,7 @@ const links = [
   { id: 'predictions', label: 'AI Predictions'   },
 ];
 
-export default function Navbar({ page, setPage }) {  return (
+export default function Navbar({ page, setPage, user }) {  return (
     <nav style={styles.nav}>
       {/* Logo */}
       <div style={styles.logo}>
@@ -39,7 +39,7 @@ export default function Navbar({ page, setPage }) {  return (
         <span style={styles.time}>
           {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} EST
         </span>
-        <div style={styles.avatar} onClick={() => setPage('profile')}>U</div>
+        <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">{user.name[0].toUpperCase()}</div>
       </div>
     </nav>
   );

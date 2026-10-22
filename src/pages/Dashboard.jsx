@@ -1,38 +1,65 @@
-import React from 'react';
-import {
-  LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
-} from 'recharts';
-import MiniChart from '../components/MiniChart';
-import { STOCKS, NEWS } from '../data/mockData';
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
 
-// ── market index mock data ───────────────────────────────────────────────────
-const marketData = Array.from({ length: 24 }, (_, i) => ({
-  hour:   `${String(i).padStart(2, '0')}:00`,
-  sp500:  5200 + Math.sin(i / 3) * 80  + i * 2,
-  nasdaq: 16400 + Math.sin(i / 2.5) * 200 + i * 3,
-}));
+const pct = (v) => `${v >= 0 ? '▲ +' : '▼ '}${v.toFixed(2)}%`;
+const color = (v) => (v >= 0 ? 'var(--green)' : 'var(--red)');
+const moodColor = { Positive: 'var(--green)', Negative: 'var(--red)', Neutral: 'var(--yellow)' };
+let saved = null;   // last dashboard, shown straight away when you come back to this page
 
-export default function Dashboard({ setPage, setSelectedStock }) {
+export default function Dashboard({ setPage }) {
+  const [data,  setData]  = useState(saved);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api('/dashboard').then(d => { saved = d; setData(d); }).catch(err => !saved && setError(err.message));
+  }, []);
+
+  if (error) return <div style={styles.page}><div style={{ color: 'var(--red)' }}>{error}</div></div>;
+  if (!data) return <div style={styles.page}><div style={styles.label}>LOADING THE DASHBOARD...</div></div>;
+
+  const { indices, top_movers, latest_news, news_mood_last_day: mood, top_ranked, signals_1_week } = data;
+  const counts = signals_1_week.counts;
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const articles = Object.values(mood).reduce((a, b) => a + b, 0);
+  const mainMood = articles ? Object.keys(mood).reduce((a, b) => (mood[a] >= mood[b] ? a : b)) : null;
+
+  const cards = [
+    ...['sp500', 'nasdaq'].map(k => indices ? {
+      label: indices[k].name.toUpperCase(), value: indices[k].value.toLocaleString(),
+      sub: `${pct(indices[k].change_pct)} on ${indices[k].as_of}`, color: color(indices[k].change_pct),
+    } : { label: k === 'sp500' ? 'S&P 500' : 'NASDAQ', value: 'N/A', sub: 'Could not reach Yahoo Finance', color: 'var(--text3)' }),
+    { label: 'AI SIGNALS (1 WEEK)', value: total ? `${counts['Leaning up']} / ${total}` : 'N/A',
+      sub: total ? `stocks leaning up, ${counts['Leaning down']} leaning down` : 'No daily predictions yet', color: 'var(--accent)' },
+    { label: 'NEWS MOOD (LAST DAY)', value: mainMood ? mainMood.toUpperCase() : 'N/A',
+      sub: mainMood ? `${mood[mainMood]} of ${articles} articles` : 'No news yet', color: moodColor[mainMood] || 'var(--text3)' },
+  ];
+
+  const moverRow = (s) => (
+    <div key={s.ticker} style={styles.moverRow}>
+      <div style={styles.tickerBox}>{s.ticker}</div>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 13, fontWeight: 500 }}>{s.name || s.ticker}</div>
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)' }}>${s.close}</div>
+      </div>
+      <div style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 600, color: color(s.change_pct), minWidth: 64, textAlign: 'right' }}>
+        {s.change_pct >= 0 ? '+' : ''}{s.change_pct.toFixed(2)}%
+      </div>
+    </div>
+  );
+
   return (
     <div style={styles.page}>
 
       {/* ── Header ── */}
       <div style={{ marginBottom: 24 }}>
         <div style={styles.label}>MARKET INTELLIGENCE PLATFORM</div>
-        <h1 style={styles.h1}>
-          Good morning.{' '}
-          <span style={{ color: 'var(--accent)' }}>Markets are open.</span>
-        </h1>
+        <h1 style={styles.h1}>Welcome back.</h1>
+        <div style={{ color: 'var(--text2)', fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{data.summary}</div>
       </div>
 
       {/* ── Stat Cards ── */}
       <div style={styles.statsRow}>
-        {[
-          { label: 'S&P 500',      value: '5,218.44', sub: '▲ +0.42% today',         color: 'var(--green)'  },
-          { label: 'NASDAQ',       value: '16,489.22', sub: '▲ +0.61% today',         color: 'var(--green)'  },
-          { label: 'AI SIGNALS',   value: '7 / 9',    sub: 'bullish predictions',     color: 'var(--accent)' },
-          { label: 'NEWS MOOD',    value: 'POSITIVE',  sub: '6 positive articles today', color: 'var(--green)' },
-        ].map((s, i) => (
+        {cards.map((s, i) => (
           <div key={i} style={styles.card}>
             <div style={styles.cardLabel}>{s.label}</div>
             <div style={styles.cardValue}>{s.value}</div>
@@ -44,59 +71,31 @@ export default function Dashboard({ setPage, setSelectedStock }) {
       {/* ── Main Grid ── */}
       <div style={styles.mainGrid}>
 
-        {/* Market Chart */}
-        <div style={styles.card}>
-          <div style={styles.cardHeader}>
-            <div>
-              <div style={styles.label}>INTRADAY OVERVIEW</div>
-              <div style={styles.sectionTitle}>S&P 500 vs NASDAQ</div>
-            </div>
-            <div style={{ display: 'flex', gap: 16, fontFamily: 'var(--mono)', fontSize: 11 }}>
-              <span style={{ color: 'var(--accent)'  }}>● S&P 500</span>
-              <span style={{ color: 'var(--purple)'  }}>● NASDAQ</span>
-            </div>
-          </div>
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={marketData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="hour"  tick={{ fill: 'var(--text3)', fontSize: 10, fontFamily: 'var(--mono)' }} interval={3} />
-              <YAxis yAxisId="l" domain={['auto','auto']} tick={{ fill: 'var(--text3)', fontSize: 10, fontFamily: 'var(--mono)' }} />
-              <YAxis yAxisId="r" orientation="right" domain={['auto','auto']} tick={{ fill: 'var(--text3)', fontSize: 10, fontFamily: 'var(--mono)' }} />
-              <Tooltip contentStyle={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 6, fontFamily: 'var(--mono)', fontSize: 11 }} />
-              <Line yAxisId="l" type="monotone" dataKey="sp500"  stroke="var(--accent)" strokeWidth={1.5} dot={false} />
-              <Line yAxisId="r" type="monotone" dataKey="nasdaq" stroke="var(--purple)" strokeWidth={1.5} dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
         {/* Top Movers */}
         <div style={styles.card}>
-          <div style={styles.label}>TOP MOVERS TODAY</div>
+          <div style={styles.label}>TOP MOVERS ON {top_movers.as_of}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 12 }}>
+            <div><div style={{ ...styles.cardSub, color: 'var(--green)', marginBottom: 6 }}>GAINERS</div>{top_movers.gainers.map(moverRow)}</div>
+            <div><div style={{ ...styles.cardSub, color: 'var(--red)', marginBottom: 6 }}>LOSERS</div>{top_movers.losers.map(moverRow)}</div>
+          </div>
+        </div>
+
+        {/* 1-year ranking */}
+        <div style={styles.card}>
+          <div style={styles.label}>TOP OF THE 1-YEAR RANKING</div>
           <div style={{ marginTop: 12 }}>
-            {[...STOCKS]
-              .sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct))
-              .slice(0, 5)
-              .map(s => (
-                <div
-                  key={s.ticker}
-                  onClick={() => { setSelectedStock(s); setPage('stockdetail'); }}
-                  style={styles.moverRow}
-                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg3)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <div style={styles.tickerBox}>{s.ticker}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 500 }}>{s.name.split(' ')[0]}</div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)' }}>${s.price}</div>
-                  </div>
-                  <div style={{ width: 60 }}>
-                    <MiniChart data={s.data} color={s.changePct >= 0 ? 'var(--green)' : 'var(--red)'} height={32} />
-                  </div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 600, color: s.changePct >= 0 ? 'var(--green)' : 'var(--red)', minWidth: 54, textAlign: 'right' }}>
-                    {s.changePct >= 0 ? '+' : ''}{s.changePct.toFixed(2)}%
-                  </div>
+            {top_ranked.length ? top_ranked.map(r => (
+              <div key={r.ticker} style={styles.moverRow}>
+                <div style={styles.tickerBox}>#{r.rank}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 500 }}>{r.ticker}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)' }}>{r.name}</div>
                 </div>
-              ))}
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: color(r.vs_market_pct), textAlign: 'right' }}>
+                  {r.vs_market_pct >= 0 ? '+' : ''}{r.vs_market_pct}% vs market
+                </div>
+              </div>
+            )) : <div style={styles.cardSub}>No ranking yet.</div>}
           </div>
         </div>
       </div>
@@ -110,30 +109,30 @@ export default function Dashboard({ setPage, setSelectedStock }) {
             <div style={styles.label}>LATEST NEWS</div>
             <button onClick={() => setPage('news')} style={styles.viewAll}>View all →</button>
           </div>
-          {NEWS.slice(0, 4).map(n => (
-            <div key={n.id} style={styles.newsRow}>
-              <div style={{ ...styles.newsDot, background: n.sentiment === 'positive' ? 'var(--green)' : n.sentiment === 'negative' ? 'var(--red)' : 'var(--yellow)' }} />
+          {latest_news.map((n, i) => (
+            <a key={i} href={n.url} target="_blank" rel="noreferrer" style={{ ...styles.newsRow, color: 'inherit', textDecoration: 'none' }}>
+              <div style={{ ...styles.newsDot, background: moodColor[n.mood] }} />
               <div>
-                <div style={{ fontSize: 13, lineHeight: 1.4, marginBottom: 3 }}>{n.title}</div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)' }}>{n.source} · {n.time}</div>
+                <div style={{ fontSize: 13, lineHeight: 1.4, marginBottom: 3 }}>{n.headline}</div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)' }}>
+                  {n.ticker} · {n.source} · {new Date(n.date).toLocaleDateString()} · {n.mood}
+                </div>
               </div>
-            </div>
+            </a>
           ))}
         </div>
 
-        {/* AI Summary */}
+        {/* AI Signals */}
         <div style={styles.card}>
-          <div style={styles.label}>AI PREDICTION SUMMARY</div>
+          <div style={styles.label}>AI SIGNALS FOR THE NEXT WEEK {signals_1_week.as_of && `(AS OF ${signals_1_week.as_of})`}</div>
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {STOCKS.slice(0, 5).map(s => (
-              <div key={s.ticker} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)', width: 48 }}>{s.ticker}</div>
+            {[['Leaning up', 'var(--green)'], ['Leaning down', 'var(--red)'], ['No clear signal', 'var(--text3)']].map(([lab, c]) => (
+              <div key={lab} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)', width: 120 }}>{lab}</div>
                 <div style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--bg4)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${s.confidence}%`, background: s.direction === 'UP' ? 'var(--green)' : 'var(--red)', borderRadius: 3 }} />
+                  <div style={{ height: '100%', width: `${total ? (counts[lab] / total) * 100 : 0}%`, background: c, borderRadius: 3 }} />
                 </div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: s.direction === 'UP' ? 'var(--green)' : 'var(--red)', width: 70, textAlign: 'right' }}>
-                  {s.direction} {s.confidence}%
-                </div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: c, width: 50, textAlign: 'right' }}>{counts[lab] ?? 0}</div>
               </div>
             ))}
           </div>
@@ -147,6 +146,8 @@ export default function Dashboard({ setPage, setSelectedStock }) {
           </button>
         </div>
       </div>
+
+      <div style={{ ...styles.cardSub, color: 'var(--text3)', marginTop: 20, lineHeight: 1.5 }}>{data.note}</div>
     </div>
   );
 }
@@ -156,7 +157,7 @@ const styles = {
   label:       { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.1em', marginBottom: 4 },
   h1:          { fontSize: 26, fontWeight: 700, fontFamily: 'var(--display)', letterSpacing: '-0.02em' },
   statsRow:    { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 20 },
-  mainGrid:    { display: 'grid', gridTemplateColumns: '1fr 360px', gap: 16, marginBottom: 16 },
+  mainGrid:    { display: 'grid', gridTemplateColumns: '1fr 400px', gap: 16, marginBottom: 16 },
   bottomGrid:  { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 },
   card:        { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, padding: 20 },
   cardLabel:   { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.1em', marginBottom: 8 },
@@ -164,7 +165,7 @@ const styles = {
   cardSub:     { fontFamily: 'var(--mono)', fontSize: 11 },
   cardHeader:  { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   sectionTitle:{ fontSize: 15, fontWeight: 600, marginTop: 2 },
-  moverRow:    { display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', padding: '8px 10px', borderRadius: 6, transition: 'background 0.15s' },
+  moverRow:    { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 10px', borderRadius: 6, transition: 'background 0.15s' },
   tickerBox:   { width: 36, height: 36, borderRadius: 6, background: 'var(--bg4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 10, fontWeight: 600, color: 'var(--accent)', flexShrink: 0 },
   newsRow:     { display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--border)' },
   newsDot:     { width: 8, height: 8, borderRadius: '50%', marginTop: 4, flexShrink: 0 },

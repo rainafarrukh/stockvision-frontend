@@ -125,7 +125,7 @@ export default function App() {
       case 'stockdetail': return <StockDetail stock={selectedStock} setStock={setSelectedStock} />;
       case 'news':        return <NewsFeed />;
       case 'predictions': return <Predictions />;
-      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} />;
+      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} setUser={setUser} />;
       case 'home': return <HomePage setPage={setPage} />;
       default:            return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
     }
@@ -134,7 +134,7 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
       <TickerTape />
-      <Navbar page={page} setPage={setPage} />
+      <Navbar page={page} setPage={setPage} user={user} />
       <main>{renderPage()}</main>
     </div>
   );
