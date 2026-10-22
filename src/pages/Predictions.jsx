@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { api } from '../api';
-import { HORIZONS, signalColor } from './Markets';
+import { HORIZONS, signalColor, direction } from './Markets';
 import RiskDisclaimer from '../components/RiskDisclaimer';
+import { Term } from '../glossary';
 
-const MODEL_NAMES = { xgb: 'XGBoost', lstm: 'LSTM', ensemble: 'Average of both', stack: 'Stacking (combined)' };
+const STRENGTH = { 'Leaning up': 'Strong up', 'Leaning down': 'Strong down', 'No clear signal': 'Not strong' };
+const MODEL_NAMES = { xgb: 'Prediction 1', lstm: 'Prediction 2', ensemble: 'Prediction 3', stack: 'Prediction 4' };
 const SHORT = { '1_day': '1D', '1_week': '1W', '2_weeks': '2W', '3_weeks': '3W', '4_weeks': '4W' };
 const sign = (v, d = 2) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}%`;
 const money = (v) => `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -51,7 +53,7 @@ export default function Predictions({ stock, setPage }) {
           </div>
         </div>
         <div style={{ ...styles.label, textAlign: 'right' }}>
-          NEWS TODAY: {pred.news_today.article_count} ARTICLES, MOOD {pred.news_today.sentiment_score.toFixed(2)} ({pred.news_today.scored_by.toUpperCase()})
+          NEWS TODAY: {pred.news_today.article_count} ARTICLES{pred.news_today.article_count > 0 && `, MOSTLY ${pred.news_today.sentiment_score > 0.05 ? 'POSITIVE' : pred.news_today.sentiment_score < -0.05 ? 'NEGATIVE' : 'NEUTRAL'}`}
         </div>
       </div>
 
@@ -71,20 +73,14 @@ export default function Predictions({ stock, setPage }) {
             {[
               ['Predicted price', `${money(h.predicted_close)} (${sign(h.change_pct)})`],
               ['Likely range', `${money(h.likely_range.low)} to ${money(h.likely_range.high)}`],
-              ['Signal', <span style={{ color: signalColor(h.signal.label) }}>
-                {h.signal.label}{h.signal.label !== 'No clear signal' && ` · ${h.signal.confidence_pct}% confidence`}</span>],
-              ['Range caught the real price', `${Math.round(h.likely_range.held_out_hit_rate * 100)}% of tested days`],
-              ['Average error in testing', `${h.held_out_error_pct.toFixed(2)}% (guessing "no change": ${h.no_change_error_pct.toFixed(2)}%)`],
-              ['Model used', MODEL_NAMES[h.model]],
-            ].map(([k, v]) => <div key={k} style={styles.row}><span style={{ color: 'var(--text3)' }}>{k}</span><span>{v}</span></div>)}
-            {noTrust && <div style={{ ...styles.note, color: 'var(--yellow)' }}>
-              In testing, this time frame's model didn't beat guessing "no change", so the app doesn't predict a move. The reasons below show what the model noticed.
-            </div>}
+              ['Signal', (d => <span style={{ color: d.color, fontWeight: d.strong ? 700 : 400 }}>
+                {d.text}{d.strong && ` · ${h.signal.confidence_pct}% confidence`}</span>)(direction(h.change_pct, h.signal.label))],
+            ].map(([k, v]) => <div key={k} style={styles.row}><span style={{ color: 'var(--text3)' }}><Term name={k} /></span><span>{v}</span></div>)}
           </div>
 
           {/* Forecast path chart */}
           <div style={styles.card}>
-            <div style={styles.label}>PREDICTED PRICE AND LIKELY RANGE, EVERY TIME FRAME</div>
+            <div style={styles.label}>PREDICTED PRICE AND LIKELY RANGE, 1 DAY TO 4 WEEKS</div>
             <ResponsiveContainer width="100%" height={260}>
               <ComposedChart data={path} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -98,16 +94,16 @@ export default function Predictions({ stock, setPage }) {
           </div>
         </div>
 
-        {/* SHAP: why */}
+        {/* Why (SHAP) */}
         <div style={{ ...styles.card, marginTop: 16 }}>
-          <div style={styles.label}>WHY (SHAP EXPLANATION)</div>
+          <div style={styles.label}>WHY</div>
           {!why ? <div style={styles.note}>Working out the reasons...</div> : !w ? <div style={styles.note}>Explanations aren't available for this stock.</div> : <>
             <ul style={{ margin: '10px 0 16px 18px', lineHeight: 1.7, fontSize: 13, color: 'var(--text2)' }}>
-              {w.explanation.map((line, i) => <li key={i}>{line}</li>)}
+              {w.explanation.filter(line => !line.startsWith('Forecasts like this')).map((line, i) => <li key={i}>{line}</li>)}
             </ul>
-            <div style={styles.label}>BIGGEST INPUTS {noTrust ? '(WHAT THE MODEL SAW, BEFORE IT WAS SWITCHED OFF)' : ''}</div>
-            {(() => {
-              const key = noTrust ? 'raw_effect_pct' : 'effect_pct';
+            {!noTrust && <div style={styles.label}>WHAT PUSHED THE PRICE UP OR DOWN</div>}
+            {!noTrust && (() => {
+              const key = 'effect_pct';
               const max = Math.max(...w.reasons.map(r => Math.abs(r[key])), 0.0001);
               return w.reasons.map(r => (
                 <div key={r.feature} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0' }}>
@@ -125,22 +121,20 @@ export default function Predictions({ stock, setPage }) {
                 </div>
               ));
             })()}
-            <div style={styles.note}>Red bars pull the prediction down, green bars push it up. The model starts from {sign(w.baseline_pct, 3)} (an average day) and these inputs move it from there.</div>
+            {!noTrust && <div style={styles.note}>Green bars push the price up, red bars pull it down.</div>}
           </>}
         </div>
 
         {/* Compare models (tucked away) */}
         <details style={{ ...styles.card, marginTop: 16 }}>
-          <summary style={{ ...styles.label, cursor: 'pointer' }}>COMPARE MODELS (XGBOOST, LSTM, AVERAGE, STACKING)</summary>
+          <summary style={{ ...styles.label, cursor: 'pointer' }}>OUR PREDICTIONS</summary>
           <table style={styles.table}>
-            <thead><tr>{['MODEL', 'PREDICTED CHANGE', 'ERROR IN TESTING', 'UP/DOWN RIGHT IN TESTING', ''].map(c => <th key={c} style={styles.th}>{c}</th>)}</tr></thead>
+            <thead><tr>{['', 'EXPECTED CHANGE', ''].map((c, i) => <th key={i} style={styles.th}>{c}</th>)}</tr></thead>
             <tbody>
               {h.compare_models.map(c => (
                 <tr key={c.model}>
                   <td style={styles.td}>{MODEL_NAMES[c.model]}</td>
                   <td style={styles.td}>{sign(c.change_pct, 3)}</td>
-                  <td style={styles.td}>{c.tested_error_pct.toFixed(2)}%</td>
-                  <td style={styles.td}>{(c.tested_updown_accuracy * 100).toFixed(1)}%</td>
                   <td style={{ ...styles.td, color: 'var(--accent)' }}>{c.used_by_app && 'Used by the app'}</td>
                 </tr>
               ))}
@@ -172,7 +166,7 @@ function TrackRecord({ track, horizon }) {
       {changes.length > 0 && <>
         <div style={styles.label}>RECENT SIGNAL CHANGES</div>
         {changes.map((c, i) => <div key={i} style={{ fontSize: 12, padding: '4px 0', color: 'var(--text2)' }}>
-          {c.as_of_date} · {c.horizon.replace('_', ' ')}: <span style={{ color: signalColor(c.from) }}>{c.from}</span> → <span style={{ color: signalColor(c.to) }}>{c.to}</span>
+          {c.as_of_date} · {c.horizon.replace('_', ' ')}: <span style={{ color: signalColor(c.from) }}>{STRENGTH[c.from]}</span> → <span style={{ color: signalColor(c.to) }}>{STRENGTH[c.to]}</span>
         </div>)}
       </>}
       <table style={styles.table}>
@@ -182,7 +176,7 @@ function TrackRecord({ track, horizon }) {
             <tr key={p.as_of_date}>
               <td style={styles.td}>{p.as_of_date.slice(0, 10)}</td>
               <td style={styles.td}>{money(p.predicted_close)} ({sign(p.change_pct)})</td>
-              <td style={{ ...styles.td, color: signalColor(p.signal) }}>{p.signal}{p.previous_signal && p.signal_changed && ' (changed)'}</td>
+              {(d => <td style={{ ...styles.td, color: d.color, fontWeight: d.strong ? 700 : 400 }}>{d.text}{d.strong && ' (strong)'}</td>)(direction(p.change_pct, p.signal))}
               <td style={styles.td}>{p.status !== 'checked' ? <span style={{ color: 'var(--text3)' }}>Waiting for the target day</span> : <>
                 Real: {money(p.actual_close)} · <span style={{ color: p.direction_right ? 'var(--green)' : 'var(--red)' }}>{p.direction_right ? 'direction right' : 'direction wrong'}</span>
                 {' · '}{p.in_range ? 'in range' : 'outside range'}</>}</td>
@@ -202,16 +196,16 @@ function OneYear({ rank, setPage }) {
         <div style={styles.label}>1-YEAR RANKING · AS OF {rank.as_of}</div>
         <div style={{ fontSize: 15, margin: '8px 0 14px' }}>#{rank.rank} of {rank.stocks_ranked}: <span style={{ color: 'var(--accent)' }}>{rank.group}</span></div>
         {[
-          ['Expected vs the market', <span style={{ color: rank.vs_market_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>{sign(rank.vs_market_pct, 1)}</span>],
+          [<Term name="Vs the market" label="Expected vs the market" />, <span style={{ color: rank.vs_market_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>{sign(rank.vs_market_pct, 1)}</span>],
           ['Expected return if the market has a usual year', sign(rank.if_market_usual_pct, 1)],
-          ['Likely range (about 8 times in 10)', `${sign(rank.likely_range.low_pct, 1)} to ${sign(rank.likely_range.high_pct, 1)}`],
+          [<Term name="Likely range (1 year)" label="Likely range (about 8 times in 10)" />, `${sign(rank.likely_range.low_pct, 1)} to ${sign(rank.likely_range.high_pct, 1)}`],
           ['Narrower range (about half the time)', `${sign(rank.half_range.low_pct, 1)} to ${sign(rank.half_range.high_pct, 1)}`],
-          ['If the market falls 10%', sign(rank.if_market_falls_10_pct, 1)],
-          ['Moves compared with the market', `${rank.moves_vs_market}x`],
-        ].map(([k, v]) => <div key={k} style={styles.row}><span style={{ color: 'var(--text3)' }}>{k}</span><span>{v}</span></div>)}
+          [<Term name="If the market falls 10%" />, sign(rank.if_market_falls_10_pct, 1)],
+          [<Term name="Moves with the market" label="Moves compared with the market" />, `${rank.moves_vs_market}x`],
+        ].map(([k, v], i) => <div key={i} style={styles.row}><span style={{ color: 'var(--text3)' }}>{k}</span><span>{v}</span></div>)}
       </div>
       <div style={styles.card}>
-        <div style={styles.label}>WHY (SHAP EXPLANATION)</div>
+        <div style={styles.label}>WHY</div>
         <ul style={{ margin: '10px 0 0 18px', lineHeight: 1.7, fontSize: 13, color: 'var(--text2)' }}>
           {rank.reasons.map((r, i) => <li key={i}>{r}</li>)}
         </ul>

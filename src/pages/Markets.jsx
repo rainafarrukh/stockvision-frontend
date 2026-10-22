@@ -1,8 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Term } from '../glossary';
 
 export const HORIZONS = [['1_day', '1 day'], ['1_week', '1 week'], ['2_weeks', '2 weeks'], ['3_weeks', '3 weeks'], ['4_weeks', '4 weeks']];
 export const signalColor = (label) => label === 'Leaning up' ? 'var(--green)' : label === 'Leaning down' ? 'var(--red)' : 'var(--text3)';
+// Every prediction is Up or Down by the sign of its expected change; "strong" ones (Leaning up/down) were right about 6 times in 10
+export const direction = (change, signal) => ({
+  text: change > 0 ? 'Up' : change < 0 ? 'Down' : 'No change',
+  color: change > 0 ? 'var(--green)' : change < 0 ? 'var(--red)' : 'var(--text3)',
+  strong: signal !== 'No clear signal',
+});
 
 export default function Markets({ setPage, setSelectedStock }) {
   const [horizon, setHorizon] = useState('1_week');
@@ -16,8 +23,8 @@ export default function Markets({ setPage, setSelectedStock }) {
     api(`/signals?horizon=${horizon}&limit=600`).then(setData).catch(err => setError(err.message));
   }, [horizon]);
 
-  const rows = (data?.stocks || []).filter(s =>
-    (!label || s.signal === label) &&
+  const rows = [...(data?.stocks || [])].sort((a, b) => a.ticker.localeCompare(b.ticker)).filter(s =>
+    (!label || direction(s.change_pct).text === label) &&
     (!text || s.ticker.includes(text.toUpperCase()) || (s.name || '').toLowerCase().includes(text.toLowerCase())));
 
   const btn = (on) => ({ ...styles.badge, cursor: 'pointer', background: on ? 'rgba(0,207,255,0.12)' : 'none',
@@ -40,20 +47,14 @@ export default function Markets({ setPage, setSelectedStock }) {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         {HORIZONS.map(([h, name]) => <button key={h} onClick={() => setHorizon(h)} style={btn(horizon === h)}>{name}</button>)}
         <span style={{ width: 16 }} />
-        {['', 'Leaning up', 'Leaning down', 'No clear signal'].map(l => (
+        {['', 'Up', 'Down'].map(l => (
           <button key={l} onClick={() => setLabel(l)} style={btn(label === l)}>
-            {l || 'All'}{data && l ? ` (${data.counts[l]})` : ''}
+            {l ? `Going ${l.toLowerCase()}` : 'All'}{data && l ? ` (${data.stocks.filter(s => direction(s.change_pct).text === l).length})` : ''}
           </button>
         ))}
       </div>
 
       {error && <div style={{ color: 'var(--red)', marginBottom: 16 }}>{error}</div>}
-      {data && !data.counts['Leaning up'] && !data.counts['Leaning down'] && (
-        <div style={{ ...styles.label, letterSpacing: 0, fontSize: 12, color: 'var(--yellow)', marginBottom: 16 }}>
-          In testing, our model for this time frame didn't beat simply guessing "no change", so it doesn't make calls here.
-          Every stock shows no expected change and only its usual price range.
-        </div>
-      )}
 
       {/* Table */}
       <div style={styles.table}>
@@ -61,10 +62,8 @@ export default function Markets({ setPage, setSelectedStock }) {
           <span style={{ width: 80 }}>TICKER</span>
           <span style={{ flex: 1 }}>NAME</span>
           <span style={{ width: 110 }}>PRICE</span>
-          <span style={{ width: 110 }}>EXPECTED</span>
-          <span style={{ width: 170 }}>LIKELY RANGE</span>
-          <span style={{ width: 130 }}>SIGNAL</span>
-          <span style={{ width: 90 }}>CONFIDENCE</span>
+          <span style={{ width: 110 }}><Term name="Expected change" label="EXPECTED" /></span>
+          <span style={{ width: 170 }}><Term name="Likely range" label="LIKELY RANGE" /></span>
         </div>
 
         {!data && !error && <div style={{ ...styles.tableRow, color: 'var(--text3)', cursor: 'default' }}>Loading...</div>}
@@ -79,14 +78,13 @@ export default function Markets({ setPage, setSelectedStock }) {
             <span style={{ width: 80, fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{s.ticker}</span>
             <span style={{ flex: 1, fontSize: 13 }}>{s.name}</span>
             <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 13 }}>${s.current_close.toFixed(2)}</span>
-            <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 12, color: s.change_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
-              {s.change_pct >= 0 ? '+' : ''}{s.change_pct.toFixed(2)}%
+            <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 12,
+              color: s.change_pct === 0 ? 'var(--text3)' : s.change_pct > 0 ? 'var(--green)' : 'var(--red)',
+              fontWeight: s.signal === 'No clear signal' ? 400 : 700 }}>
+              {s.signal === 'Leaning up' ? '▲ ' : s.signal === 'Leaning down' ? '▼ ' : ''}
+              {s.change_pct > 0 ? '+' : ''}{s.change_pct.toFixed(Math.abs(s.change_pct) < 0.001 ? 5 : Math.abs(s.change_pct) < 0.1 ? 3 : 2)}%
             </span>
             <span style={{ width: 170, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)' }}>${s.low.toFixed(2)} to ${s.high.toFixed(2)}</span>
-            <span style={{ width: 130, fontFamily: 'var(--mono)', fontSize: 12, color: signalColor(s.signal) }}>{s.signal}</span>
-            <span style={{ width: 90, fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)' }}>
-              {s.signal !== 'No clear signal' ? `${s.confidence_pct}%` : '-'}
-            </span>
           </div>
         ))}
       </div>

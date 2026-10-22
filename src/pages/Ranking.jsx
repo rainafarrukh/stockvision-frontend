@@ -1,5 +1,6 @@
 import React, { Fragment, useEffect, useState } from 'react';
 import { api } from '../api';
+import { Term } from '../glossary';
 
 const GROUPS = ['More likely to beat the market', 'In the middle', 'Less likely to beat the market'];
 const sign = (v) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(1)}%`;
@@ -53,7 +54,8 @@ export default function Ranking({ setPage, setSelectedStock }) {
       {/* The list, best first */}
       <div style={styles.card}>
         <table style={styles.table}>
-          <thead><tr>{['RANK', 'STOCK', 'GROUP', 'VS THE MARKET', 'LIKELY RANGE (8 IN 10)', 'IF MARKET FALLS 10%'].map(c => <th key={c} style={styles.th}>{c}</th>)}</tr></thead>
+          <thead><tr>{['RANK', 'STOCK', 'GROUP', <Term name="Vs the market" label="VS THE MARKET" />, <Term name="Likely range (1 year)" label="LIKELY RANGE (8 IN 10)" />,
+            <Term name="If the market falls 10%" label="IF MARKET FALLS 10%" />].map((c, i) => <th key={i} style={styles.th}>{c}</th>)}</tr></thead>
           <tbody>
             {rows.map(s => (
               <Fragment key={s.ticker}>
@@ -67,7 +69,7 @@ export default function Ranking({ setPage, setSelectedStock }) {
                 </tr>
                 {open === s.ticker && (
                   <tr><td colSpan={6} style={{ ...styles.td, background: 'var(--bg3)' }}>
-                    <div style={styles.label}>WHY (SHAP EXPLANATION)</div>
+                    <div style={styles.label}>WHY</div>
                     <ul style={{ margin: '8px 0 10px 18px', lineHeight: 1.7, color: 'var(--text2)' }}>
                       {s.reasons.map((r, i) => <li key={i}>{r}</li>)}
                     </ul>

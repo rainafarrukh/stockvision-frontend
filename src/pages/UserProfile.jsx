@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { GLOSSARY } from '../glossary';
+import { direction } from './Markets';
 
 // ── Modal wrapper ─────────────────────────────────────────────────────────────
 
@@ -19,14 +21,13 @@ function Modal({ title, onClose, children }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-const signalColor = { 'Leaning up': 'var(--green)', 'Leaning down': 'var(--red)' };
 
 function SignalCell({ p }) {
   if (!p) return <td style={s.td}><span style={{ color: 'var(--text3)' }}>-</span></td>;
-  const c = signalColor[p.label] || 'var(--text3)';
+  const d = direction(p.change_pct, p.label);
   return (
     <td style={s.td}>
-      <div style={{ color: c }}>{p.label === 'No clear signal' ? 'No clear' : p.label.replace('Leaning ', '')}</div>
+      <div style={{ color: d.color, fontWeight: d.strong ? 700 : 400 }}>{d.text}</div>
       <div style={{ fontSize: 10, color: 'var(--text3)' }}>
         {p.change_pct >= 0 ? '+' : ''}{p.change_pct.toFixed(1)}%{p.label !== 'No clear signal' && ` · ${p.confidence_pct}%`}
       </div>
@@ -102,6 +103,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const settings = [
     ['username', '✎', 'Edit Username', 'Change the name shown on your account'],
     ...(google ? [] : [['password', '🔒', 'Change Password', 'Update your account password']]),
+    ['glossary', '?', 'What the Terms Mean', 'Plain explanations of RSI, P/E, likely range and more'],
     ['logout', '→', 'Sign Out', 'Log out of your account'],
     ['delete', '🗑', 'Delete Account', 'Permanently remove your account and your stocks'],
   ];
@@ -257,6 +259,19 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
               <button onClick={handlePasswordChange} style={s.btn}>Update Password</button>
             </div>
           )}
+        </Modal>
+      )}
+
+      {modal === 'glossary' && (
+        <Modal title="What the Terms Mean" onClose={closeModal}>
+          <div style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: 6 }}>
+            {Object.entries(GLOSSARY).map(([term, meaning]) => (
+              <div key={term} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--accent)', marginBottom: 4 }}>{term}</div>
+                <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>{meaning}</div>
+              </div>
+            ))}
+          </div>
         </Modal>
       )}
 

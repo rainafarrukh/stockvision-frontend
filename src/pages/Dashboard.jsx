@@ -10,11 +10,9 @@ export default function Dashboard({ setPage, setSelectedStock }) {
   const openStock = (t) => { setSelectedStock(t); setPage('stockdetail'); };
   const [data,  setData]  = useState(saved);
   const [error, setError] = useState('');
-  const [record, setRecord] = useState(null);
 
   useEffect(() => {
     api('/dashboard').then(d => { saved = d; setData(d); }).catch(err => !saved && setError(err.message));
-    api('/track-record').then(d => setRecord(d.by_horizon['1_week'])).catch(() => {});
   }, []);
 
   if (error) return <div style={styles.page}><div style={{ color: 'var(--red)' }}>{error}</div></div>;
@@ -112,6 +110,7 @@ export default function Dashboard({ setPage, setSelectedStock }) {
             <div style={styles.label}>LATEST NEWS</div>
             <button onClick={() => setPage('news')} style={styles.viewAll}>View all →</button>
           </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 32 }}>
           {latest_news.map((n, i) => (
             <a key={i} href={n.url} target="_blank" rel="noreferrer" style={{ ...styles.newsRow, color: 'inherit', textDecoration: 'none' }}>
               <div style={{ ...styles.newsDot, background: moodColor[n.mood] }} />
@@ -123,37 +122,9 @@ export default function Dashboard({ setPage, setSelectedStock }) {
               </div>
             </a>
           ))}
+          </div>
         </div>
 
-        {/* AI Signals */}
-        <div style={styles.card}>
-          <div style={styles.label}>AI SIGNALS FOR THE NEXT WEEK {signals_1_week.as_of && `(AS OF ${signals_1_week.as_of})`}</div>
-          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {[['Leaning up', 'var(--green)'], ['Leaning down', 'var(--red)'], ['No clear signal', 'var(--text3)']].map(([lab, c]) => (
-              <div key={lab} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text2)', width: 120 }}>{lab}</div>
-                <div style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--bg4)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${total ? (counts[lab] / total) * 100 : 0}%`, background: c, borderRadius: 3 }} />
-                </div>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: c, width: 50, textAlign: 'right' }}>{counts[lab] ?? 0}</div>
-              </div>
-            ))}
-          </div>
-          {record?.checked > 0 && (
-            <div style={{ ...styles.cardSub, color: 'var(--text2)', marginTop: 14, lineHeight: 1.5 }}>
-              On real days so far, 1-week predictions got the direction right {record.direction_right_pct}% of the time
-              ({record.checked.toLocaleString()} checked).
-            </div>
-          )}
-          <button
-            onClick={() => setPage('markets')}
-            style={styles.btn}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--bg3)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'var(--bg4)'}
-          >
-            See every stock's signal →
-          </button>
-        </div>
       </div>
 
       <div style={{ ...styles.cardSub, color: 'var(--text3)', marginTop: 20, lineHeight: 1.5 }}>{data.note}</div>
@@ -167,7 +138,7 @@ const styles = {
   h1:          { fontSize: 26, fontWeight: 700, fontFamily: 'var(--display)', letterSpacing: '-0.02em' },
   statsRow:    { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 20 },
   mainGrid:    { display: 'grid', gridTemplateColumns: '1fr 400px', gap: 16, marginBottom: 16 },
-  bottomGrid:  { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 },
+  bottomGrid:  { display: 'grid', gridTemplateColumns: '1fr', gap: 16 },
   card:        { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, padding: 20 },
   cardLabel:   { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.1em', marginBottom: 8 },
   cardValue:   { fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 600, marginBottom: 4 },
