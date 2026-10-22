@@ -19,7 +19,6 @@ function Modal({ title, onClose, children }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-const HORIZONS = [['1_day', '1D'], ['1_week', '1W'], ['2_weeks', '2W'], ['3_weeks', '3W'], ['4_weeks', '4W']];
 const signalColor = { 'Leaning up': 'var(--green)', 'Leaning down': 'var(--red)' };
 
 function SignalCell({ p }) {
@@ -35,7 +34,7 @@ function SignalCell({ p }) {
   );
 }
 
-export default function UserProfile({ onLogout, user, setUser }) {
+export default function UserProfile({ onLogout, user, setUser, setPage, setSelectedStock }) {
   const [modal,    setModal]    = useState(null);
   const [editName, setEditName] = useState(user.name);
   const [current,  setCurrent]  = useState('');
@@ -138,7 +137,7 @@ export default function UserProfile({ onLogout, user, setUser }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12 }}>
           <div>
             <div style={s.eyebrow}>MY STOCKS</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)' }}>Signals for 1 day to 4 weeks, and each stock's place in the 1-year ranking</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)' }}>Click a stock to see its full page and predictions</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <input value={ticker} onChange={e => setTicker(e.target.value.toUpperCase())} placeholder="Ticker, e.g. AAPL"
@@ -154,11 +153,11 @@ export default function UserProfile({ onLogout, user, setUser }) {
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--mono)', fontSize: 12 }}>
                 <thead>
-                  <tr>{['STOCK', 'PRICE', ...HORIZONS.map(h => h[1]), '1Y RANK', ''].map(h => <th key={h} style={s.th}>{h}</th>)}</tr>
+                  <tr>{['STOCK', 'PRICE', 'NEXT WEEK', '1-YEAR RANK', ''].map(h => <th key={h} style={s.th}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {stocks.map(st => (
-                    <tr key={st.ticker}>
+                    <tr key={st.ticker} style={{ cursor: 'pointer' }} onClick={() => { setSelectedStock(st.ticker); setPage('stockdetail'); }}>
                       <td style={s.td}>
                         <div style={{ color: 'var(--accent)', fontWeight: 600 }}>{st.ticker}</div>
                         <div style={{ fontSize: 10, color: 'var(--text3)' }}>{st.name}</div>
@@ -172,7 +171,7 @@ export default function UserProfile({ onLogout, user, setUser }) {
                             </div>}
                         </> : '-'}
                       </td>
-                      {HORIZONS.map(([h]) => <SignalCell key={h} p={st.signals[h]} />)}
+                      <SignalCell p={st.signals['1_week']} />
                       <td style={s.td}>
                         {st.one_year ? <>
                           <div>#{st.one_year.rank} of {st.one_year.of}</div>
@@ -182,7 +181,7 @@ export default function UserProfile({ onLogout, user, setUser }) {
                         </> : <span style={{ color: 'var(--text3)' }}>Not ranked</span>}
                       </td>
                       <td style={s.td}>
-                        <button onClick={() => removeStock(st.ticker)} title="Remove"
+                        <button onClick={e => { e.stopPropagation(); removeStock(st.ticker); }} title="Remove"
                           style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: 18, cursor: 'pointer' }}>×</button>
                       </td>
                     </tr>
@@ -190,7 +189,7 @@ export default function UserProfile({ onLogout, user, setUser }) {
                 </tbody>
               </table>
               <div style={{ ...s.actionSub, marginTop: 12, lineHeight: 1.5 }}>
-                Each signal shows the expected change and, when it leans one way, how confident the model is.
+                Next week shows the expected change and, when it leans one way, how confident the model is.
                 Signals as of {stocks.find(x => x.signals_as_of)?.signals_as_of || 'N/A'}. {note}
               </div>
             </div>

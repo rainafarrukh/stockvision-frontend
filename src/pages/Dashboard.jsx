@@ -138,12 +138,12 @@ export default function Dashboard({ setPage, setSelectedStock }) {
             ))}
           </div>
           <button
-            onClick={() => setPage('predictions')}
+            onClick={() => setPage('markets')}
             style={styles.btn}
             onMouseEnter={e => e.currentTarget.style.background = 'var(--bg3)'}
             onMouseLeave={e => e.currentTarget.style.background = 'var(--bg4)'}
           >
-            View Full AI Analysis →
+            See every stock's signal →
           </button>
         </div>
       </div>

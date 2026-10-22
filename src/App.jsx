@@ -3,13 +3,13 @@ import Navbar      from './components/Navbar';
 import TickerTape  from './components/TickerTape';
 import Dashboard   from './pages/Dashboard';
 import Markets     from './pages/Markets';
-import StockDetail from './pages/StockDetail';
+import Stock       from './pages/Stock';
 import NewsFeed    from './pages/NewsFeed';
-import Predictions from './pages/Predictions';
 import UserProfile from './pages/UserProfile';
 import Login       from './pages/Login';
 import HomePage    from './pages/HomePage';
 import Signup      from './pages/Signup';
+import Ranking     from './pages/Ranking';
 import { api }     from './api';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
@@ -121,10 +121,11 @@ export default function App() {
     switch (page) {
       case 'dashboard':   return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
       case 'markets':     return <Markets     setPage={setPage} setSelectedStock={setSelectedStock} />;
-      case 'stockdetail': return <StockDetail stock={selectedStock} setStock={setSelectedStock} />;
       case 'news':        return <NewsFeed />;
-      case 'predictions': return <Predictions />;
-      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} setUser={setUser} />;
+      case 'stockdetail':
+      case 'predictions': return <Stock       stock={selectedStock} setStock={setSelectedStock} page={page} setPage={setPage} />;
+      case 'ranking':     return <Ranking     setPage={setPage} setSelectedStock={setSelectedStock} />;
+      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} setUser={setUser} setPage={setPage} setSelectedStock={setSelectedStock} />;
       case 'home': return <HomePage setPage={setPage} />;
       default:            return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
     }

@@ -3,9 +3,9 @@ import React from 'react';
 const links = [
   { id: 'dashboard',   label: 'Dashboard'       },
   { id: 'markets',     label: 'Markets'          },
-  { id: 'stockdetail', label: 'Stock Detail'     },
+  { id: 'stockdetail', label: 'Stock'            },
   { id: 'news',        label: 'News & Sentiment' },
-  { id: 'predictions', label: 'Predictions'      },
+  { id: 'ranking',     label: '1-Year Ranking'   },
 ];
 
 export default function Navbar({ page, setPage, user }) {  return (
@@ -24,9 +24,9 @@ export default function Navbar({ page, setPage, user }) {  return (
             onClick={() => setPage(l.id)}
             style={{
               ...styles.link,
-              color:       page === l.id ? 'var(--accent)' : 'var(--text2)',
-              fontWeight:  page === l.id ? 600 : 400,
-              borderBottom: page === l.id ? '2px solid var(--accent)' : '2px solid transparent',
+              color:       (page === l.id || (l.id === 'stockdetail' && page === 'predictions')) ? 'var(--accent)' : 'var(--text2)',
+              fontWeight:  (page === l.id || (l.id === 'stockdetail' && page === 'predictions')) ? 600 : 400,
+              borderBottom: (page === l.id || (l.id === 'stockdetail' && page === 'predictions')) ? '2px solid var(--accent)' : '2px solid transparent',
             }}
           >
             {l.label}
