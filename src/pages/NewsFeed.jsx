@@ -33,7 +33,7 @@ export default function NewsFeed() {
       {/* Header */}
       <div style={styles.header}>
         <div>
-          <div style={styles.label}>MARKET INTELLIGENCE {data && `· MOODS SCORED BY ${data.scored_by.toUpperCase()}`}</div>
+          <div style={styles.label}>MARKET INTELLIGENCE</div>
           <h1 style={styles.h1}>News & Sentiment {ticker && `for ${ticker}`}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>

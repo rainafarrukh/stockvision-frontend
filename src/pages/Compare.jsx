@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, ResponsiveContainer } from 'recharts';
 import { api } from '../api';
-import { signalColor } from './Markets';
+import { Term } from '../glossary';
+import { direction } from './Markets';
 
+// Rows whose label has a plain-language explanation
+const TERMS = { '52-week high': '52W High', '52-week low': '52W Low', 'How jumpy (yearly)': 'How jumpy', 'Market cap': 'Mkt Cap', 'P/E': 'P/E', 'Next week signal': 'Signal', '1-year rank': '1-year rank', 'News mood (last 7 days)': 'News mood' };
 const COLORS = ['var(--accent)', 'var(--purple)', 'var(--yellow)', 'var(--green)'];
 const sign = (v) => v == null ? 'N/A' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(2)}%`;
 const money = (v) => v == null ? 'N/A' : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -42,7 +45,7 @@ export default function Compare() {
     ['How jumpy (yearly)', s => s.key_numbers.volatility_pct == null ? 'N/A' : `${s.key_numbers.volatility_pct}%`],
     ['Market cap', s => big(s.key_numbers.market_cap)],
     ['P/E', s => s.key_numbers.pe_ratio?.toFixed?.(1) ?? 'N/A'],
-    ['Next week signal', s => s.signal ? <span style={{ color: signalColor(s.signal.label) }}>{s.signal.label}{s.signal.label !== 'No clear signal' && ` · ${s.signal.confidence_pct}%`}</span> : 'N/A'],
+    ['Next week signal', s => s.signal ? (d => <span style={{ color: d.color, fontWeight: d.strong ? 700 : 400 }}>{d.text}{d.strong && ` · ${s.signal.confidence_pct}%`}</span>)(direction(s.signal.change_pct, s.signal.label)) : 'N/A'],
     ['1-year rank', s => s.ranking ? `#${s.ranking.rank} of ${s.ranking.of}` : 'Not ranked'],
     ['News mood (last 7 days)', s => s.news.mood ? `${s.news.mood} (${s.news.articles_last_7_days} articles)` : 'No news'],
   ];
@@ -94,7 +97,7 @@ export default function Compare() {
             <tbody>
               {rows.map(([label, value]) => (
                 <tr key={label}>
-                  <td style={{ ...styles.td, color: 'var(--text3)' }}>{label}</td>
+                  <td style={{ ...styles.td, color: 'var(--text3)' }}>{TERMS[label] ? <Term name={TERMS[label]} label={label} /> : label}</td>
                   {data.stocks.map(s => <td key={s.ticker} style={styles.td}>{value(s)}</td>)}
                 </tr>
               ))}

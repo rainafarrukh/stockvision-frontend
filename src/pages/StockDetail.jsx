@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ComposedChart, Area, Line, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { api } from '../api';
+import { Term, GLOSSARY } from '../glossary';
 
 const money = (v) => v == null ? 'N/A' : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const big = (v) => v == null ? 'N/A' : v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${(v / 1e6).toFixed(0)}M`;
@@ -47,7 +48,7 @@ export default function StockDetail({ stock }) {
             </span>
           </div>
           <div style={{ ...styles.label, marginTop: 6 }}>
-            {q ? `LATEST QUOTE FROM ALPHA VANTAGE, ${q.latest_trading_day}` : `CLOSE ON ${s.as_of}`}
+            {q ? `LATEST PRICE, ${q.latest_trading_day}` : `CLOSE ON ${s.as_of}`}
           </div>
           <button onClick={addToMyStocks} style={{ ...styles.periodBtn, borderColor: 'var(--accent)', color: 'var(--accent)', background: 'none', marginTop: 10 }}>
             + Add to My Stocks
@@ -59,7 +60,7 @@ export default function StockDetail({ stock }) {
 
       {/* Chart + Sidebar */}
       <div style={styles.grid}>
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
           {/* Price Chart */}
           <div style={styles.card}>
             <div style={styles.chartHeader}>
@@ -90,15 +91,17 @@ export default function StockDetail({ stock }) {
           </div>
 
           {/* Volume Chart */}
-          <div style={{ ...styles.card, marginTop: 16 }}>
+          <div style={{ ...styles.card, marginTop: 16, flex: 1, display: 'flex', flexDirection: 'column' }}>
             <div style={styles.label}>VOLUME</div>
-            <ResponsiveContainer width="100%" height={90}>
+            <div style={{ flex: 1, minHeight: 90 }}>
+            <ResponsiveContainer width="100%" height="100%">
               <BarChart data={s.price_history.points}>
                 <Bar dataKey="volume" fill="var(--accent)" opacity={0.5} />
                 <XAxis dataKey="date" tick={{ fill: 'var(--text3)', fontSize: 9, fontFamily: 'var(--mono)' }} minTickGap={30} />
                 <Tooltip contentStyle={tip} formatter={v => [v.toLocaleString(), 'Volume']} />
               </BarChart>
             </ResponsiveContainer>
+            </div>
           </div>
         </div>
 
@@ -119,7 +122,7 @@ export default function StockDetail({ stock }) {
               ['52W Low',  money(s.key_stats.week52_low)],
             ].map(([k, v]) => (
               <div key={k} style={styles.statRow}>
-                <span style={{ color: 'var(--text3)' }}>{k}</span>
+                <span style={{ color: 'var(--text3)' }}><Term name={k} /></span>
                 <span>{v}</span>
               </div>
             ))}
@@ -136,17 +139,20 @@ export default function StockDetail({ stock }) {
               ['Bollinger', `${money(ind.bollinger.lower)} to ${money(ind.bollinger.upper)}`, 'neutral'],
             ].map(([k, v, sig]) => (
               <div key={k} style={styles.statRow}>
-                <span style={{ color: 'var(--text3)' }}>{k}</span>
+                <span style={{ color: 'var(--text3)', whiteSpace: 'nowrap' }}><Term name={k} /></span>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{v}</span>
-                  <span style={{ ...styles.sigBadge, background: sig === 'bullish' ? 'rgba(5,232,122,0.15)' : sig === 'bearish' ? 'rgba(255,61,90,0.15)' : 'rgba(255,194,51,0.15)', color: sig === 'bullish' ? 'var(--green)' : sig === 'bearish' ? 'var(--red)' : 'var(--yellow)' }}>{sig}</span>
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11, whiteSpace: 'nowrap' }}>{v}</span>
+                  <span title={GLOSSARY[sig]} style={{ ...styles.sigBadge, background: sig === 'bullish' ? 'rgba(5,232,122,0.15)' : sig === 'bearish' ? 'rgba(255,61,90,0.15)' : 'rgba(255,194,51,0.15)', color: sig === 'bullish' ? 'var(--green)' : sig === 'bearish' ? 'var(--red)' : 'var(--yellow)' }}>{sig}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
       </div>
-      <div style={{ ...styles.label, marginTop: 16, letterSpacing: 0, lineHeight: 1.5 }}>{s.note} Not financial advice.</div>
+      <div style={{ ...styles.label, marginTop: 16, letterSpacing: 0, lineHeight: 1.5 }}>
+        {s.just_added && "We've just added this stock, so its news and predictions will appear after the next daily update. "}
+        Hover over a term to see what it means. Not financial advice.
+      </div>
     </div>
   );
 }
@@ -166,7 +172,7 @@ const styles = {
   results:     { position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 6, zIndex: 10 },
   dirBadge:    { borderRadius: 4, padding: '3px 10px', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 600 },
   confBar:     { height: 8, borderRadius: 4, background: 'var(--bg4)', overflow: 'hidden' },
-  grid:        { display: 'grid', gridTemplateColumns: '1fr 280px', gap: 16 },
+  grid:        { display: 'grid', gridTemplateColumns: '1fr 360px', gap: 16 },
   card:        { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 8, padding: 20 },
   chartHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   periodBtn:   { padding: '4px 10px', border: '1px solid', borderRadius: 4, fontFamily: 'var(--mono)', fontSize: 10, cursor: 'pointer', transition: 'all 0.15s' },
