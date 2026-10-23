@@ -40,9 +40,8 @@ export default function Ranking({ setPage, setSelectedStock }) {
       {/* Has it worked before? */}
       {sim && (
         <div style={{ ...styles.card, marginBottom: 20, fontSize: 14, lineHeight: 1.6 }}>
-          Buying the top 20 every January with {money(sim.top20.initial_cash)} would have grown to{' '}
-          <b style={{ color: 'var(--green)' }}>{money(sim.top20.final_value)}</b>, against{' '}
-          <b>{money(sim.sp500.final_value)}</b> for the S&P 500.
+          Buying the top 20 every January since {sim.years[0].year} with {money(sim.top20.initial_cash)} would have grown to{' '}
+          <b style={{ color: 'var(--green)' }}>{money(sim.top20.final_value)}</b>.
         </div>
       )}
 

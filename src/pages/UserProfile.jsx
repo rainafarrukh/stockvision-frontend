@@ -128,9 +128,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700 }}>{user.name}</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>{user.email}</div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)', marginTop: 3 }}>
-            Signs in with {google ? 'Google' : 'email and password'}
-          </div>
         </div>
       </div>
 
