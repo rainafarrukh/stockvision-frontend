@@ -61,7 +61,8 @@ export default function Markets({ setPage, setSelectedStock }) {
         <div style={styles.tableHead}>
           <span style={{ width: 80 }}>TICKER</span>
           <span style={{ flex: 1 }}>NAME</span>
-          <span style={{ width: 110 }}>PRICE</span>
+          <span style={{ width: 120 }}>PRICE TODAY</span>
+          <span style={{ width: 140 }}><Term name="Predicted price" label="PREDICTED PRICE" /></span>
           <span style={{ width: 110 }}><Term name="Expected change" label="EXPECTED" /></span>
           <span style={{ width: 170 }}><Term name="Likely range" label="LIKELY RANGE" /></span>
         </div>
@@ -77,7 +78,8 @@ export default function Markets({ setPage, setSelectedStock }) {
           >
             <span style={{ width: 80, fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>{s.ticker}</span>
             <span style={{ flex: 1, fontSize: 13 }}>{s.name}</span>
-            <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 13 }}>${s.current_close.toFixed(2)}</span>
+            <span style={{ width: 120, fontFamily: 'var(--mono)', fontSize: 13 }}>${s.current_close.toFixed(2)}</span>
+            <span style={{ width: 140, fontFamily: 'var(--mono)', fontSize: 13 }}>${s.predicted_close.toFixed(2)}</span>
             <span style={{ width: 110, fontFamily: 'var(--mono)', fontSize: 12,
               color: s.change_pct === 0 ? 'var(--text3)' : s.change_pct > 0 ? 'var(--green)' : 'var(--red)',
               fontWeight: s.signal === 'No clear signal' ? 400 : 700 }}>

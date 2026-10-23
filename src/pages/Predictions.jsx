@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { api } from '../api';
-import { HORIZONS, signalColor, direction } from './Markets';
+import { HORIZONS, direction } from './Markets';
 import RiskDisclaimer from '../components/RiskDisclaimer';
 import { Term } from '../glossary';
 
-const STRENGTH = { 'Leaning up': 'Strong up', 'Leaning down': 'Strong down', 'No clear signal': 'Not strong' };
 const MODEL_NAMES = { xgb: 'Prediction 1', lstm: 'Prediction 2', ensemble: 'Prediction 3', stack: 'Prediction 4' };
 const SHORT = { '1_day': '1D', '1_week': '1W', '2_weeks': '2W', '3_weeks': '3W', '4_weeks': '4W' };
 const sign = (v, d = 2) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}%`;
@@ -16,15 +15,13 @@ export default function Predictions({ stock, setPage }) {
   const [tab,     setTab]     = useState('1_week');
   const [pred,    setPred]    = useState(null);
   const [why,     setWhy]     = useState(null);
-  const [track,   setTrack]   = useState(null);
   const [rank,    setRank]    = useState(null);
   const [error,   setError]   = useState('');
 
   useEffect(() => {
-    setPred(null); setWhy(null); setTrack(null); setRank(null); setError('');
+    setPred(null); setWhy(null); setRank(null); setError('');
     api(`/predict/${stock}?compare=true`).then(setPred).catch(err => setError(err.message));
     optional(api(`/explain/${stock}`)).then(d => setWhy(d || {}));
-    optional(api(`/track-record/${stock}?limit=200`)).then(setTrack);
     optional(api(`/ranking/${stock}`)).then(setRank);
   }, [stock]);
 
@@ -142,7 +139,7 @@ export default function Predictions({ stock, setPage }) {
           </table>
         </details>
 
-        <TrackRecord track={track} horizon={tab} />
+        <Simulator stock={stock} horizon={tab} />
       </>}
 
       <RiskDisclaimer />
@@ -150,40 +147,41 @@ export default function Predictions({ stock, setPage }) {
   );
 }
 
-function TrackRecord({ track, horizon }) {
-  if (!track) return <div style={{ ...styles.card, marginTop: 16 }}><div style={styles.label}>PAST PREDICTIONS</div>
-    <div style={styles.note}>No saved predictions for this stock yet. The daily job saves one every day.</div></div>;
-  const rows = track.predictions.filter(p => p.horizon === horizon).slice(0, 10);
-  const changes = track.signal_changes.slice(0, 5);
+// Profit simulator: what following this stock's predictions would have done over the last 2 years
+function Simulator({ stock, horizon }) {
+  const [cash,  setCash]  = useState(10000);
+  const [res,   setRes]   = useState(null);
+  const [error, setError] = useState('');
+
+  const run = (amount) => {
+    setRes(null); setError('');
+    api(`/simulator/${stock}?horizon=${horizon}&initial_cash=${amount}`).then(setRes).catch(err => setError(err.message));
+  };
+  useEffect(() => { run(10000); setCash(10000); }, [stock, horizon]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const name = HORIZONS.find(([h]) => h === horizon)[1];
   return (
     <div style={{ ...styles.card, marginTop: 16 }}>
-      <div style={styles.label}>PAST PREDICTIONS FOR THIS STOCK (ALL TIME FRAMES)</div>
-      <div style={{ fontSize: 13, margin: '8px 0 12px' }}>
-        {track.checked
-          ? `${track.checked} checked so far. Direction right ${track.direction_right_pct}% of the time, real price inside the range ${track.in_range_pct}% of the time.`
-          : 'None of its predictions have reached their target day yet.'}
+      <div style={styles.label}>PROFIT SIMULATOR</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0' }}>
+        <span style={{ fontSize: 13, color: 'var(--text2)' }}>Starting amount $</span>
+        <input type="number" min="1" value={cash} onChange={e => setCash(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && cash > 0 && run(cash)} style={{ ...styles.input, flex: 'none', width: 120 }} />
+        <button onClick={() => cash > 0 && run(cash)} style={styles.btn(true)}>Run</button>
       </div>
-      {changes.length > 0 && <>
-        <div style={styles.label}>RECENT SIGNAL CHANGES</div>
-        {changes.map((c, i) => <div key={i} style={{ fontSize: 12, padding: '4px 0', color: 'var(--text2)' }}>
-          {c.as_of_date} · {c.horizon.replace('_', ' ')}: <span style={{ color: signalColor(c.from) }}>{STRENGTH[c.from]}</span> → <span style={{ color: signalColor(c.to) }}>{STRENGTH[c.to]}</span>
-        </div>)}
+      {error ? <div style={styles.note}>{error}</div> : !res ? <div style={styles.note}>Running the simulation...</div> : <>
+        <div style={{ fontSize: 14, lineHeight: 1.7 }}>
+          If you had followed our {name} predictions for {stock} from {res.methodology.test_period[0]} to {res.methodology.test_period[1]}
+          {' '}(buying when we expected a rise, otherwise keeping the cash), {money(res.strategy.initial_cash)} would have become{' '}
+          <b style={{ color: res.strategy.roi_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>{money(res.strategy.final_value)}</b> ({sign(res.strategy.roi_pct)}).
+          {' '}Simply buying and holding the stock would have given{' '}
+          <b style={{ color: res.buy_and_hold_benchmark.roi_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>{money(res.buy_and_hold_benchmark.final_value)}</b> ({sign(res.buy_and_hold_benchmark.roi_pct)}).
+        </div>
+        <div style={styles.note}>
+          {res.strategy.number_of_trades} trades, {res.strategy.winning_trades} made a profit. Includes a 0.1% fee on every buy and sell.
+          The predictions came from models that never saw these 2 years. Past results don't guarantee future ones.
+        </div>
       </>}
-      <table style={styles.table}>
-        <thead><tr>{['MADE ON', 'PREDICTED', 'SIGNAL', 'RESULT'].map(c => <th key={c} style={styles.th}>{c}</th>)}</tr></thead>
-        <tbody>
-          {rows.map(p => (
-            <tr key={p.as_of_date}>
-              <td style={styles.td}>{p.as_of_date.slice(0, 10)}</td>
-              <td style={styles.td}>{money(p.predicted_close)} ({sign(p.change_pct)})</td>
-              {(d => <td style={{ ...styles.td, color: d.color, fontWeight: d.strong ? 700 : 400 }}>{d.text}{d.strong && ' (strong)'}</td>)(direction(p.change_pct, p.signal))}
-              <td style={styles.td}>{p.status !== 'checked' ? <span style={{ color: 'var(--text3)' }}>Waiting for the target day</span> : <>
-                Real: {money(p.actual_close)} · <span style={{ color: p.direction_right ? 'var(--green)' : 'var(--red)' }}>{p.direction_right ? 'direction right' : 'direction wrong'}</span>
-                {' · '}{p.in_range ? 'in range' : 'outside range'}</>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

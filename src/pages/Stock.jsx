@@ -27,7 +27,7 @@ export default function Stock({ stock, setStock, page, setPage }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border)' }}>
           {tab('stockdetail', 'Overview')}
-          {tab('predictions', 'Predictions & why')}
+          {tab('predictions', 'Predictions & Profit Simulator')}
         </div>
         <div style={{ position: 'relative', width: 420 }}>
           <div style={{ display: 'flex', gap: 8 }}>
