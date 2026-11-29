@@ -15,7 +15,6 @@ const search = async (q: string) => {
   const results = (stocks as { ticker: string; name?: string }[])
     .filter((s) => s.ticker.toLowerCase().includes(text) || (s.name || '').toLowerCase().includes(text))
     .sort((a, b) => Number(b.ticker.toLowerCase() === text) - Number(a.ticker.toLowerCase() === text))
-    .slice(0, 10)
     .map((s) => ({ ticker: s.ticker, name: s.name, type: 'stock', tracked: true }));
   return JSON.stringify({ query: q, results });
 };

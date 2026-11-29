@@ -571,8 +571,11 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
                 marginBottom: 8,
               }}
             >
-              <span style={{ fontSize: 13, color: 'var(--text2)', wordBreak: 'break-word' }}>{a.message}</span>
-              <button onClick={() => deleteAnnouncement(a.id)} style={{ ...s.btn, ...s.redBtn, flexShrink: 0 }}>
+              <span style={{ flex: 1, fontSize: 13, color: 'var(--text2)', wordBreak: 'break-word' }}>{a.message}</span>
+              <button
+                onClick={() => deleteAnnouncement(a.id)}
+                style={{ ...s.btn, ...s.redBtn, width: 'auto', padding: '8px 14px', flexShrink: 0 }}
+              >
                 Delete
               </button>
             </div>

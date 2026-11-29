@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import StockDetail from './StockDetail';
 import Predictions from './Predictions';
@@ -9,15 +9,24 @@ export default function Stock({ stock, setStock, page, setPage }) {
   const [results, setResults] = useState([]);
   const [error, setError] = useState('');
 
-  const search = async () => {
+  // Show the matching stocks while typing; waits 300 ms after the last key so it doesn't search on every letter
+  useEffect(() => {
+    const text = query.trim();
     setError('');
-    if (!query.trim()) return;
-    try {
-      setResults((await api(`/search?q=${encodeURIComponent(query.trim())}`)).results);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+    if (!text) return setResults([]);
+    let current = true; // ignore an older answer that arrives after a newer one
+    const timer = setTimeout(
+      () =>
+        api(`/search?q=${encodeURIComponent(text)}&limit=25`)
+          .then((d) => current && setResults(d.results))
+          .catch((err) => current && setError(err.message)),
+      300,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const open = (t) => {
     setResults([]);
@@ -50,13 +59,9 @@ export default function Stock({ stock, setStock, page, setPage }) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && search()}
               placeholder="Search any US stock by name or ticker"
               style={styles.input}
             />
-            <button onClick={search} style={styles.btn}>
-              Search
-            </button>
           </div>
           {error && <div style={{ color: 'var(--red)', fontSize: 12, marginTop: 6 }}>{error}</div>}
           {results.length > 0 && (
@@ -102,16 +107,6 @@ const styles = {
     color: 'var(--text)',
     outline: 'none',
   },
-  btn: {
-    padding: '7px 14px',
-    border: '1px solid var(--accent)',
-    borderRadius: 6,
-    fontFamily: 'var(--mono)',
-    fontSize: 11,
-    cursor: 'pointer',
-    background: 'none',
-    color: 'var(--accent)',
-  },
   results: {
     position: 'absolute',
     top: '100%',
@@ -122,6 +117,8 @@ const styles = {
     border: '1px solid var(--border)',
     borderRadius: 6,
     zIndex: 10,
+    maxHeight: 360,
+    overflowY: 'auto',
   },
   result: {
     display: 'flex',
