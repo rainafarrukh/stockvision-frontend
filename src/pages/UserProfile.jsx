@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { api } from '../api';
 import { changeName, changePassword, deleteAccount } from '../auth';
 import { uploadData, remove } from 'aws-amplify/storage';
 import { picturePath, pictureUrl } from '../picture';
@@ -121,29 +122,48 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   };
 
   // My Stocks are stored through the GraphQL API (AppSync); only the owner can read or change them
+  // The saved tickers come from the GraphQL API (AppSync); each stock's price and signals come from the REST API
   const load = () =>
     generateClient()
       .models.MyStock.list()
-      .then(({ data }) => {
-        setStocks(data.map((d) => ({ id: d.id, ticker: d.ticker, name: '', signals: {} })));
-        setNote('Prices and signals for saved stocks come back with the full deployment.');
+      .then(({ data }) =>
+        Promise.all(
+          data.map((d) =>
+            api(`/watchlist-item/${d.ticker}`)
+              .catch(() => ({ name: '', signals: {} }))
+              .then((item) => ({ ...item, id: d.id, ticker: d.ticker })),
+          ),
+        ),
+      )
+      .then((list) => {
+        setStocks(list);
+        setNote('');
       })
       .catch((err) => setListErr(err.message));
   useEffect(() => {
     load();
   }, []);
 
+  const [adding, setAdding] = useState(false);
   const addStock = async () => {
     setListErr('');
-    if (!ticker.trim()) return;
+    if (!ticker.trim() || adding) return;
+    setAdding(true); // stops a second click from adding the same stock twice
     try {
       const t = ticker.trim().toUpperCase();
-      if (stocks?.some((x) => x.ticker === t)) return setListErr(`${t} is already in My Stocks.`);
-      await generateClient().models.MyStock.create({ ticker: t });
-      setTicker('');
-      load();
+      const client = generateClient();
+      const { data } = await client.models.MyStock.list(); // check the saved list, not the one on screen
+      if (data.some((x) => x.ticker === t)) {
+        setListErr(`${t} is already in your stocks.`);
+      } else {
+        await client.models.MyStock.create({ ticker: t });
+        setTicker('');
+        load();
+      }
     } catch (err) {
       setListErr(err.message);
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -279,8 +299,8 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
               style={{ ...s.input, width: 160 }}
               onKeyDown={(e) => e.key === 'Enter' && addStock()}
             />
-            <button onClick={addStock} style={{ ...s.btn, width: 80 }}>
-              Add
+            <button onClick={addStock} disabled={adding} style={{ ...s.btn, width: 80 }}>
+              {adding ? '...' : 'Add'}
             </button>
           </div>
         </div>
