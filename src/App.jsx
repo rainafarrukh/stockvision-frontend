@@ -14,6 +14,7 @@ import Ranking from './pages/Ranking';
 import Compare from './pages/Compare';
 import { Hub } from 'aws-amplify/utils';
 import { currentUser, logout } from './auth';
+import Announcement from './components/Announcement';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
 const GLOBAL_STYLES = `
@@ -166,6 +167,7 @@ export default function App() {
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
       <TickerTape />
       <Navbar page={page} setPage={setPage} user={user} />
+      <Announcement page={page} />
       <main>{renderPage()}</main>
     </div>
   );
