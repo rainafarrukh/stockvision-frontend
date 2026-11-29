@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { changeName, changePassword, deleteAccount } from '../auth';
-import { uploadData, getUrl } from 'aws-amplify/storage';
+import { uploadData, getUrl, remove } from 'aws-amplify/storage';
 import { generateClient } from 'aws-amplify/data';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
@@ -89,6 +89,16 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     try {
       await uploadData({ path: picturePath, data: file, options: { contentType: file.type } }).result;
       setPicture(await pictureUrl());
+    } catch (err) {
+      setPicErr(err.message);
+    }
+  };
+
+  const removePicture = async () => {
+    setPicErr('');
+    try {
+      await remove({ path: picturePath });
+      setPicture(null);
     } catch (err) {
       setPicErr(err.message);
     }
@@ -193,6 +203,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
   const settings = [
     ['username', '✎', 'Edit Username', 'Change the name shown on your account'],
+    ['picture', '◐', 'Profile Picture', 'Add, change or remove your profile picture'],
     ...(google ? [] : [['password', '🔒', 'Change Password', 'Update your account password']]),
     ['glossary', '?', 'What the Terms Mean', 'Plain explanations of RSI, P/E, likely range and more'],
     ['logout', '→', 'Sign Out', 'Log out of your account'],
@@ -214,28 +225,21 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
       {/* ── Avatar + name block ── */}
       <div style={s.profileCard}>
-        <label title="Change profile picture" style={{ cursor: 'pointer' }}>
-          {picture || user.avatar ? (
-            <img
-              src={picture || user.avatar}
-              alt=""
-              referrerPolicy="no-referrer"
-              style={{ ...s.avatar, objectFit: 'cover' }}
-            />
-          ) : (
-            <div style={s.avatar}>{initials}</div>
-          )}
-          <input type="file" accept="image/*" onChange={uploadPicture} style={{ display: 'none' }} />
-        </label>
+        {picture || user.avatar ? (
+          <img
+            src={picture || user.avatar}
+            alt=""
+            referrerPolicy="no-referrer"
+            style={{ ...s.avatar, objectFit: 'cover' }}
+          />
+        ) : (
+          <div style={s.avatar}>{initials}</div>
+        )}
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700 }}>{user.name}</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>
             {user.email}
           </div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
-            Click your picture to change it
-          </div>
-          {picErr && <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 6 }}>{picErr}</div>}
         </div>
       </div>
 
@@ -466,6 +470,30 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
               </div>
             ))}
           </div>
+        </Modal>
+      )}
+
+      {modal === 'picture' && (
+        <Modal title="Profile Picture" onClose={closeModal}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
+            {picture ? (
+              <img src={picture} alt="" style={{ ...s.avatar, objectFit: 'cover' }} />
+            ) : (
+              <div style={s.avatar}>{initials}</div>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <label style={{ ...s.btn, flex: 1, textAlign: 'center', cursor: 'pointer' }}>
+              {picture ? 'Change Picture' : 'Add Picture'}
+              <input type="file" accept="image/*" onChange={uploadPicture} style={{ display: 'none' }} />
+            </label>
+            {picture && (
+              <button onClick={removePicture} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>
+                Remove Picture
+              </button>
+            )}
+          </div>
+          {picErr && <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 12 }}>{picErr}</div>}
         </Modal>
       )}
 
