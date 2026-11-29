@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { changeName, changePassword, deleteAccount } from '../auth';
-import { uploadData, remove } from 'aws-amplify/storage';
-import { picturePath, pictureUrl } from '../picture';
+import { pictureUrl, savePicture, deletePicture } from '../picture';
 import { generateClient } from 'aws-amplify/data';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
@@ -84,8 +83,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     if (!file.type.startsWith('image/')) return setPicErr('Please choose an image file.');
     setPicErr('');
     try {
-      await uploadData({ path: picturePath, data: file, options: { contentType: file.type } }).result;
-      setPicture(await pictureUrl());
+      setPicture(await savePicture(file));
     } catch (err) {
       setPicErr(err.message);
     }
@@ -121,7 +119,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const removePicture = async () => {
     setPicErr('');
     try {
-      await remove({ path: picturePath });
+      await deletePicture();
       setPicture(null);
     } catch (err) {
       setPicErr(err.message);
