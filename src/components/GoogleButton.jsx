@@ -1,33 +1,26 @@
-import React, { useEffect, useRef } from 'react';
-import { api, GOOGLE_CLIENT_ID } from '../api';
+import React from 'react';
+import { googleSignIn } from '../auth';
 
-// Google's official "Sign in with Google" button. Google gives us a signed ID token,
-// and the backend checks it with Google before logging the user in.
-export default function GoogleButton({ onLogin, setError }) {
-  const box = useRef(null);
-
-  useEffect(() => {
-    const show = () => {
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async ({ credential }) => {
-          try {
-            const data = await api('/auth/google', { method: 'POST', body: { token: credential } });
-            localStorage.setItem('sv_token', data.access_token);
-            onLogin(data.user);
-          } catch (err) {
-            setError(err.message);
-          }
-        },
-      });
-      window.google.accounts.id.renderButton(box.current, { theme: 'filled_black', size: 'large', width: 356, text: 'continue_with' });
-    };
-    if (window.google) return show();
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.onload = show;
-    document.head.appendChild(script);
-  }, [onLogin, setError]);
-
-  return <div ref={box} style={{ display: 'flex', justifyContent: 'center' }} />;
+// Sends the user to Google through Cognito. After Google, Cognito brings them back
+// to the app already signed in (App.jsx picks that up).
+export default function GoogleButton({ setError }) {
+  const go = () => googleSignIn().catch((err) => setError(err.message));
+  return (
+    <button
+      onClick={go}
+      style={{
+        width: '100%',
+        padding: '11px 0',
+        background: 'var(--bg4)',
+        border: '1px solid var(--border2)',
+        borderRadius: 7,
+        color: 'var(--text)',
+        fontFamily: 'var(--mono)',
+        fontSize: 13,
+        cursor: 'pointer',
+      }}
+    >
+      Continue with Google
+    </button>
+  );
 }

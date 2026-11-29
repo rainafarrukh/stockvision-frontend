@@ -7,9 +7,9 @@ export default function RiskDisclaimer() {
       <div>
         <div style={styles.title}>RISK DISCLAIMER</div>
         <div style={styles.text}>
-          AI predictions are for educational and decision-support purposes only. StockVision does
-          not provide financial advice. Past model accuracy does not guarantee future results.
-          Always consult a qualified financial advisor before making any investment decisions.
+          AI predictions are for educational and decision-support purposes only. StockVision does not provide financial
+          advice. Past model accuracy does not guarantee future results. Always consult a qualified financial advisor
+          before making any investment decisions.
         </div>
       </div>
     </div>

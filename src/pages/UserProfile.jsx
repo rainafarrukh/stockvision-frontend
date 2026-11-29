@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import { changeName, changePassword, deleteAccount } from '../auth';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
 
@@ -8,10 +9,22 @@ import { direction } from './Markets';
 function Modal({ title, onClose, children }) {
   return (
     <div style={s.overlay} onClick={onClose}>
-      <div style={s.modal} onClick={e => e.stopPropagation()}>
+      <div style={s.modal} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22 }}>
           <span style={{ fontFamily: 'var(--display)', fontSize: 16, fontWeight: 700 }}>{title}</span>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: 22, cursor: 'pointer', lineHeight: 1 }}>×</button>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text3)',
+              fontSize: 22,
+              cursor: 'pointer',
+              lineHeight: 1,
+            }}
+          >
+            ×
+          </button>
         </div>
         {children}
       </div>
@@ -21,36 +34,49 @@ function Modal({ title, onClose, children }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-
 function SignalCell({ p }) {
-  if (!p) return <td style={s.td}><span style={{ color: 'var(--text3)' }}>-</span></td>;
+  if (!p)
+    return (
+      <td style={s.td}>
+        <span style={{ color: 'var(--text3)' }}>-</span>
+      </td>
+    );
   const d = direction(p.change_pct, p.label);
   return (
     <td style={s.td}>
       <div style={{ color: d.color, fontWeight: d.strong ? 700 : 400 }}>{d.text}</div>
       <div style={{ fontSize: 10, color: 'var(--text3)' }}>
-        {p.change_pct >= 0 ? '+' : ''}{p.change_pct.toFixed(1)}%{p.label !== 'No clear signal' && ` · ${p.confidence_pct}%`}
+        {p.change_pct >= 0 ? '+' : ''}
+        {p.change_pct.toFixed(1)}%{p.label !== 'No clear signal' && ` · ${p.confidence_pct}%`}
       </div>
     </td>
   );
 }
 
 export default function UserProfile({ onLogout, user, setUser, setPage, setSelectedStock }) {
-  const [modal,    setModal]    = useState(null);
+  const [modal, setModal] = useState(null);
   const [editName, setEditName] = useState(user.name);
-  const [current,  setCurrent]  = useState('');
-  const [next,     setNext]     = useState('');
-  const [confirm,  setConfirm]  = useState('');
-  const [msg,      setMsg]      = useState('');
-  const [done,     setDone]     = useState(false);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [msg, setMsg] = useState('');
+  const [done, setDone] = useState(false);
 
-  const [stocks,   setStocks]   = useState(null);
-  const [note,     setNote]     = useState('');
-  const [ticker,   setTicker]   = useState('');
-  const [listErr,  setListErr]  = useState('');
+  const [stocks, setStocks] = useState(null);
+  const [note, setNote] = useState('');
+  const [ticker, setTicker] = useState('');
+  const [listErr, setListErr] = useState('');
 
-  const load = () => api('/watchlist').then(d => { setStocks(d.stocks); setNote(d.note); }).catch(err => setListErr(err.message));
-  useEffect(() => { load(); }, []);
+  const load = () =>
+    api('/watchlist')
+      .then((d) => {
+        setStocks(d.stocks);
+        setNote(d.note);
+      })
+      .catch((err) => setListErr(err.message));
+  useEffect(() => {
+    load();
+  }, []);
 
   const addStock = async () => {
     setListErr('');
@@ -59,45 +85,79 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
       await api(`/watchlist/${ticker.trim()}`, { method: 'POST' });
       setTicker('');
       load();
-    } catch (err) { setListErr(err.message); }
+    } catch (err) {
+      setListErr(err.message);
+    }
   };
 
   const removeStock = async (t) => {
-    try { await api(`/watchlist/${t}`, { method: 'DELETE' }); load(); } catch (err) { setListErr(err.message); }
+    try {
+      await api(`/watchlist/${t}`, { method: 'DELETE' });
+      load();
+    } catch (err) {
+      setListErr(err.message);
+    }
   };
 
   const closeModal = () => {
     setModal(null);
-    setCurrent(''); setNext(''); setConfirm('');
-    setMsg(''); setDone(false);
+    setCurrent('');
+    setNext('');
+    setConfirm('');
+    setMsg('');
+    setDone(false);
     setEditName(user.name);
   };
 
   const run = async (call) => {
     setMsg('');
-    try { await call(); } catch (err) { setMsg(err.message); }
+    try {
+      await call();
+    } catch (err) {
+      setMsg(err.message);
+    }
   };
 
-  const handleUsernameSave = () => run(async () => {
-    if (editName.trim().length < 2) { setMsg('Your username must be at least 2 characters.'); return; }
-    setUser(await api('/auth/me', { method: 'PATCH', body: { name: editName.trim() } }));
-    setDone(true);
-  });
+  const handleUsernameSave = () =>
+    run(async () => {
+      if (editName.trim().length < 2) {
+        setMsg('Your username must be at least 2 characters.');
+        return;
+      }
+      setUser(await changeName(editName.trim()));
+      setDone(true);
+    });
 
-  const handlePasswordChange = () => run(async () => {
-    if (!current || !next || !confirm) { setMsg('Please fill in all fields.'); return; }
-    if (next.length < 8)               { setMsg('New password must be at least 8 characters.'); return; }
-    if (next !== confirm)              { setMsg('Passwords do not match.'); return; }
-    await api('/auth/change-password', { method: 'POST', body: { current_password: current, new_password: next } });
-    setDone(true);
-  });
+  const handlePasswordChange = () =>
+    run(async () => {
+      if (!current || !next || !confirm) {
+        setMsg('Please fill in all fields.');
+        return;
+      }
+      if (next.length < 8) {
+        setMsg('New password must be at least 8 characters.');
+        return;
+      }
+      if (next !== confirm) {
+        setMsg('Passwords do not match.');
+        return;
+      }
+      await changePassword(current, next);
+      setDone(true);
+    });
 
-  const handleDelete = () => run(async () => {
-    await api('/auth/delete', { method: 'DELETE' });
-    onLogout();
-  });
+  const handleDelete = () =>
+    run(async () => {
+      await deleteAccount();
+      onLogout();
+    });
 
-  const initials = user.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const initials = user.name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
   const google = user.auth_provider === 'google';
 
   const settings = [
@@ -110,89 +170,154 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
   return (
     <div style={s.page}>
-
       {/* ── Header ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 }}>
         <div>
           <div style={s.eyebrow}>ACCOUNT</div>
           <h1 style={s.h1}>My Profile</h1>
         </div>
-        <button onClick={() => setModal('settings')} style={s.editNameBtn} title="Settings">⚙ Settings</button>
+        <button onClick={() => setModal('settings')} style={s.editNameBtn} title="Settings">
+          ⚙ Settings
+        </button>
       </div>
 
       {/* ── Avatar + name block ── */}
       <div style={s.profileCard}>
-        {user.avatar
-          ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" style={{ ...s.avatar, objectFit: 'cover' }} />
-          : <div style={s.avatar}>{initials}</div>}
+        {user.avatar ? (
+          <img src={user.avatar} alt="" referrerPolicy="no-referrer" style={{ ...s.avatar, objectFit: 'cover' }} />
+        ) : (
+          <div style={s.avatar}>{initials}</div>
+        )}
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700 }}>{user.name}</div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>{user.email}</div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>
+            {user.email}
+          </div>
         </div>
       </div>
 
       {/* ── My Stocks ── */}
       <div style={{ ...s.actionList, padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12 }}>
+        <div
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12 }}
+        >
           <div>
             <div style={s.eyebrow}>MY STOCKS</div>
-            <div style={{ fontSize: 13, color: 'var(--text2)' }}>Click a stock to see its full page and predictions</div>
+            <div style={{ fontSize: 13, color: 'var(--text2)' }}>
+              Click a stock to see its full page and predictions
+            </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input value={ticker} onChange={e => setTicker(e.target.value.toUpperCase())} placeholder="Ticker, e.g. AAPL"
-              style={{ ...s.input, width: 160 }} onKeyDown={e => e.key === 'Enter' && addStock()} />
-            <button onClick={addStock} style={{ ...s.btn, width: 80 }}>Add</button>
+            <input
+              value={ticker}
+              onChange={(e) => setTicker(e.target.value.toUpperCase())}
+              placeholder="Ticker, e.g. AAPL"
+              style={{ ...s.input, width: 160 }}
+              onKeyDown={(e) => e.key === 'Enter' && addStock()}
+            />
+            <button onClick={addStock} style={{ ...s.btn, width: 80 }}>
+              Add
+            </button>
           </div>
         </div>
         {listErr && <div style={{ ...s.errMsg, marginBottom: 12 }}>{listErr}</div>}
 
-        {!stocks ? <div style={s.actionSub}>Loading your stocks...</div>
-          : !stocks.length ? <div style={s.actionSub}>You haven't added any stocks yet. Type a ticker above and click Add.</div>
-          : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--mono)', fontSize: 12 }}>
-                <thead>
-                  <tr>{['STOCK', 'PRICE', 'NEXT WEEK', '1-YEAR RANK', ''].map(h => <th key={h} style={s.th}>{h}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {stocks.map(st => (
-                    <tr key={st.ticker} style={{ cursor: 'pointer' }} onClick={() => { setSelectedStock(st.ticker); setPage('stockdetail'); }}>
-                      <td style={s.td}>
-                        <div style={{ color: 'var(--accent)', fontWeight: 600 }}>{st.ticker}</div>
-                        <div style={{ fontSize: 10, color: 'var(--text3)' }}>{st.name}</div>
-                      </td>
-                      <td style={s.td}>
-                        {st.price ? <>
-                          <div>${st.price.close}</div>
-                          {st.price.change_pct !== null &&
-                            <div style={{ fontSize: 10, color: st.price.change_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
-                              {st.price.change_pct >= 0 ? '+' : ''}{st.price.change_pct}%
-                            </div>}
-                        </> : '-'}
-                      </td>
-                      <SignalCell p={st.signals['1_week']} />
-                      <td style={s.td}>
-                        {st.one_year ? <>
-                          <div>#{st.one_year.rank} of {st.one_year.of}</div>
-                          <div style={{ fontSize: 10, color: st.one_year.vs_market_pct >= 0 ? 'var(--green)' : 'var(--red)' }}>
-                            {st.one_year.vs_market_pct >= 0 ? '+' : ''}{st.one_year.vs_market_pct}% vs market
-                          </div>
-                        </> : <span style={{ color: 'var(--text3)' }}>Not ranked</span>}
-                      </td>
-                      <td style={s.td}>
-                        <button onClick={e => { e.stopPropagation(); removeStock(st.ticker); }} title="Remove"
-                          style={{ background: 'none', border: 'none', color: 'var(--text3)', fontSize: 18, cursor: 'pointer' }}>×</button>
-                      </td>
-                    </tr>
+        {!stocks ? (
+          <div style={s.actionSub}>Loading your stocks...</div>
+        ) : !stocks.length ? (
+          <div style={s.actionSub}>You haven't added any stocks yet. Type a ticker above and click Add.</div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--mono)', fontSize: 12 }}>
+              <thead>
+                <tr>
+                  {['STOCK', 'PRICE', 'NEXT WEEK', '1-YEAR RANK', ''].map((h) => (
+                    <th key={h} style={s.th}>
+                      {h}
+                    </th>
                   ))}
-                </tbody>
-              </table>
-              <div style={{ ...s.actionSub, marginTop: 12, lineHeight: 1.5 }}>
-                Next week shows the expected change and, when it leans one way, how confident the model is.
-                Signals as of {stocks.find(x => x.signals_as_of)?.signals_as_of || 'N/A'}. {note}
-              </div>
+                </tr>
+              </thead>
+              <tbody>
+                {stocks.map((st) => (
+                  <tr
+                    key={st.ticker}
+                    style={{ cursor: 'pointer' }}
+                    onClick={() => {
+                      setSelectedStock(st.ticker);
+                      setPage('stockdetail');
+                    }}
+                  >
+                    <td style={s.td}>
+                      <div style={{ color: 'var(--accent)', fontWeight: 600 }}>{st.ticker}</div>
+                      <div style={{ fontSize: 10, color: 'var(--text3)' }}>{st.name}</div>
+                    </td>
+                    <td style={s.td}>
+                      {st.price ? (
+                        <>
+                          <div>${st.price.close}</div>
+                          {st.price.change_pct !== null && (
+                            <div
+                              style={{ fontSize: 10, color: st.price.change_pct >= 0 ? 'var(--green)' : 'var(--red)' }}
+                            >
+                              {st.price.change_pct >= 0 ? '+' : ''}
+                              {st.price.change_pct}%
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        '-'
+                      )}
+                    </td>
+                    <SignalCell p={st.signals['1_week']} />
+                    <td style={s.td}>
+                      {st.one_year ? (
+                        <>
+                          <div>
+                            #{st.one_year.rank} of {st.one_year.of}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 10,
+                              color: st.one_year.vs_market_pct >= 0 ? 'var(--green)' : 'var(--red)',
+                            }}
+                          >
+                            {st.one_year.vs_market_pct >= 0 ? '+' : ''}
+                            {st.one_year.vs_market_pct}% vs market
+                          </div>
+                        </>
+                      ) : (
+                        <span style={{ color: 'var(--text3)' }}>Not ranked</span>
+                      )}
+                    </td>
+                    <td style={s.td}>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeStock(st.ticker);
+                        }}
+                        title="Remove"
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text3)',
+                          fontSize: 18,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div style={{ ...s.actionSub, marginTop: 12, lineHeight: 1.5 }}>
+              Next week shows the expected change and, when it leans one way, how confident the model is. Signals as of{' '}
+              {stocks.find((x) => x.signals_as_of)?.signals_as_of || 'N/A'}. {note}
             </div>
-          )}
+          </div>
+        )}
       </div>
 
       {/* ── Modals ── */}
@@ -207,7 +332,9 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
                   <div style={s.actionLeft}>
                     <div style={{ ...s.actionIcon, color: id === 'delete' ? 'var(--red)' : 'var(--text)' }}>{icon}</div>
                     <div>
-                      <div style={{ ...s.actionTitle, color: id === 'delete' ? 'var(--red)' : 'var(--text)' }}>{title}</div>
+                      <div style={{ ...s.actionTitle, color: id === 'delete' ? 'var(--red)' : 'var(--text)' }}>
+                        {title}
+                      </div>
                       <div style={s.actionSub}>{sub}</div>
                     </div>
                   </div>
@@ -221,17 +348,32 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
       {modal === 'username' && (
         <Modal title="Edit Username" onClose={closeModal}>
-          {done ? <div style={s.okMsg}>Username updated.</div> : (
+          {done ? (
+            <div style={s.okMsg}>Username updated.</div>
+          ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
                 <div style={s.inputLabel}>USERNAME</div>
-                <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="Enter new username"
-                  style={s.input} onKeyDown={e => e.key === 'Enter' && handleUsernameSave()} autoFocus />
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Enter new username"
+                  style={s.input}
+                  onKeyDown={(e) => e.key === 'Enter' && handleUsernameSave()}
+                  autoFocus
+                />
               </div>
               {msg && <div style={s.errMsg}>{msg}</div>}
               <div style={{ display: 'flex', gap: 10 }}>
-                <button onClick={closeModal}         style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
-                <button onClick={handleUsernameSave} style={{ ...s.btn, flex: 1 }}>Save</button>
+                <button
+                  onClick={closeModal}
+                  style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}
+                >
+                  Cancel
+                </button>
+                <button onClick={handleUsernameSave} style={{ ...s.btn, flex: 1 }}>
+                  Save
+                </button>
               </div>
             </div>
           )}
@@ -240,20 +382,30 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
       {modal === 'password' && (
         <Modal title="Change Password" onClose={closeModal}>
-          {done ? <div style={s.okMsg}>Password updated.</div> : (
+          {done ? (
+            <div style={s.okMsg}>Password updated.</div>
+          ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {[
                 ['CURRENT PASSWORD', current, setCurrent, 'Current password'],
-                ['NEW PASSWORD',     next,    setNext,    'Min. 8 characters'],
+                ['NEW PASSWORD', next, setNext, 'Min. 8 characters'],
                 ['CONFIRM PASSWORD', confirm, setConfirm, 'Repeat new password'],
               ].map(([label, val, set, ph]) => (
                 <div key={label}>
                   <div style={s.inputLabel}>{label}</div>
-                  <input type="password" value={val} onChange={e => set(e.target.value)} placeholder={ph} style={s.input} />
+                  <input
+                    type="password"
+                    value={val}
+                    onChange={(e) => set(e.target.value)}
+                    placeholder={ph}
+                    style={s.input}
+                  />
                 </div>
               ))}
               {msg && <div style={s.errMsg}>{msg}</div>}
-              <button onClick={handlePasswordChange} style={s.btn}>Update Password</button>
+              <button onClick={handlePasswordChange} style={s.btn}>
+                Update Password
+              </button>
             </div>
           )}
         </Modal>
@@ -264,7 +416,9 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
           <div style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: 6 }}>
             {Object.entries(GLOSSARY).map(([term, meaning]) => (
               <div key={term} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)' }}>
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--accent)', marginBottom: 4 }}>{term}</div>
+                <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--accent)', marginBottom: 4 }}>
+                  {term}
+                </div>
                 <div style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.5 }}>{meaning}</div>
               </div>
             ))}
@@ -276,8 +430,12 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
         <Modal title="Sign Out" onClose={closeModal}>
           <p style={s.confirmText}>Are you sure you want to sign out?</p>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={closeModal} style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
-            <button onClick={onLogout} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>Sign Out</button>
+            <button onClick={closeModal} style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>
+              Cancel
+            </button>
+            <button onClick={onLogout} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>
+              Sign Out
+            </button>
           </div>
         </Modal>
       )}
@@ -287,12 +445,15 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
           <p style={s.confirmText}>This will permanently delete your account and your stocks. This cannot be undone.</p>
           {msg && <div style={{ ...s.errMsg, marginBottom: 14 }}>{msg}</div>}
           <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={closeModal} style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>Cancel</button>
-            <button onClick={handleDelete} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>Delete</button>
+            <button onClick={closeModal} style={{ ...s.btn, background: 'var(--bg4)', color: 'var(--text2)', flex: 1 }}>
+              Cancel
+            </button>
+            <button onClick={handleDelete} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>
+              Delete
+            </button>
           </div>
         </Modal>
       )}
-
     </div>
   );
 }
@@ -300,52 +461,138 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = {
-  page:        { padding: '28px 24px', maxWidth: 1100, margin: '0 auto', animation: 'fadeUp 0.3s ease' },
-  eyebrow:     { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.12em', marginBottom: 6 },
-  h1:          { fontFamily: 'var(--display)', fontSize: 24, fontWeight: 700 },
+  page: { padding: '28px 24px', maxWidth: 1100, margin: '0 auto', animation: 'fadeUp 0.3s ease' },
+  eyebrow: { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.12em', marginBottom: 6 },
+  h1: { fontFamily: 'var(--display)', fontSize: 24, fontWeight: 700 },
 
   profileCard: {
-    display: 'flex', alignItems: 'center', gap: 18,
-    background: 'var(--bg2)', border: '1px solid var(--border)',
-    borderRadius: 10, padding: '20px 24px', marginBottom: 16,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 18,
+    background: 'var(--bg2)',
+    border: '1px solid var(--border)',
+    borderRadius: 10,
+    padding: '20px 24px',
+    marginBottom: 16,
   },
   avatar: {
-    width: 60, height: 60, borderRadius: '50%', flexShrink: 0,
+    width: 60,
+    height: 60,
+    borderRadius: '50%',
+    flexShrink: 0,
     background: 'linear-gradient(135deg, var(--accent), var(--purple))',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontFamily: 'var(--mono)', fontSize: 20, fontWeight: 700, color: '#000',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontFamily: 'var(--mono)',
+    fontSize: 20,
+    fontWeight: 700,
+    color: '#000',
   },
   editNameBtn: {
-    marginLeft: 'auto', padding: '7px 14px', flexShrink: 0,
-    background: 'var(--bg4)', border: '1px solid var(--border2)',
-    borderRadius: 6, color: 'var(--accent)', fontFamily: 'var(--mono)',
-    fontSize: 11, cursor: 'pointer', letterSpacing: '0.04em',
+    marginLeft: 'auto',
+    padding: '7px 14px',
+    flexShrink: 0,
+    background: 'var(--bg4)',
+    border: '1px solid var(--border2)',
+    borderRadius: 6,
+    color: 'var(--accent)',
+    fontFamily: 'var(--mono)',
+    fontSize: 11,
+    cursor: 'pointer',
+    letterSpacing: '0.04em',
   },
 
-  actionList:  { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' },
-  actionRow:   {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    width: '100%', padding: '18px 24px',
-    background: 'none', border: 'none', cursor: 'pointer',
-    textAlign: 'left', transition: 'background 0.15s',
+  actionList: { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 10, overflow: 'hidden' },
+  actionRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    padding: '18px 24px',
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    textAlign: 'left',
+    transition: 'background 0.15s',
   },
-  actionLeft:  { display: 'flex', alignItems: 'center', gap: 16 },
-  actionIcon:  { fontSize: 18, width: 24, textAlign: 'center', flexShrink: 0 },
+  actionLeft: { display: 'flex', alignItems: 'center', gap: 16 },
+  actionIcon: { fontSize: 18, width: 24, textAlign: 'center', flexShrink: 0 },
   actionTitle: { fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text)', marginBottom: 2 },
-  actionSub:   { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)' },
-  chevron:     { fontFamily: 'var(--mono)', fontSize: 20, color: 'var(--text3)' },
-  divider:     { height: 1, background: 'var(--border)', margin: '0 24px' },
+  actionSub: { fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)' },
+  chevron: { fontFamily: 'var(--mono)', fontSize: 20, color: 'var(--text3)' },
+  divider: { height: 1, background: 'var(--border)', margin: '0 24px' },
 
-  overlay:     { position: 'fixed', inset: 0, background: 'rgba(4,6,15,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(4px)' },
-  modal:       { background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 10, padding: 28, width: '100%', maxWidth: 380, boxShadow: '0 24px 60px rgba(0,0,0,0.5)' },
+  overlay: {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(4,6,15,0.85)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
+    backdropFilter: 'blur(4px)',
+  },
+  modal: {
+    background: 'var(--bg2)',
+    border: '1px solid var(--border)',
+    borderRadius: 10,
+    padding: 28,
+    width: '100%',
+    maxWidth: 380,
+    boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
+  },
 
-  inputLabel:  { fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.08em', marginBottom: 6 },
-  input:       { width: '100%', background: 'var(--bg4)', border: '1px solid var(--border2)', borderRadius: 6, padding: '10px 13px', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text)', outline: 'none' },
-  btn:         { width: '100%', padding: '11px 0', background: 'var(--accent)', border: 'none', borderRadius: 7, color: '#020a12', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', cursor: 'pointer' },
-  th:          { textAlign: 'left', padding: '8px 10px', fontSize: 10, color: 'var(--text3)', letterSpacing: '0.08em', borderBottom: '1px solid var(--border)' },
-  td:          { padding: '10px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' },
-  okMsg:       { textAlign: 'center', padding: '12px 0', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--green)' },
+  inputLabel: {
+    fontFamily: 'var(--mono)',
+    fontSize: 10,
+    color: 'var(--text3)',
+    letterSpacing: '0.08em',
+    marginBottom: 6,
+  },
+  input: {
+    width: '100%',
+    background: 'var(--bg4)',
+    border: '1px solid var(--border2)',
+    borderRadius: 6,
+    padding: '10px 13px',
+    fontFamily: 'var(--mono)',
+    fontSize: 13,
+    color: 'var(--text)',
+    outline: 'none',
+  },
+  btn: {
+    width: '100%',
+    padding: '11px 0',
+    background: 'var(--accent)',
+    border: 'none',
+    borderRadius: 7,
+    color: '#020a12',
+    fontFamily: 'var(--mono)',
+    fontSize: 12,
+    fontWeight: 700,
+    letterSpacing: '0.06em',
+    cursor: 'pointer',
+  },
+  th: {
+    textAlign: 'left',
+    padding: '8px 10px',
+    fontSize: 10,
+    color: 'var(--text3)',
+    letterSpacing: '0.08em',
+    borderBottom: '1px solid var(--border)',
+  },
+  td: { padding: '10px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' },
+  okMsg: { textAlign: 'center', padding: '12px 0', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--green)' },
   confirmText: { fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text2)', marginBottom: 22, lineHeight: 1.7 },
-  redBtn:      { background: 'rgba(255,61,90,0.15)', color: 'var(--red)', border: '1px solid rgba(255,61,90,0.3)' },
-  errMsg:      { background: 'rgba(255,61,90,0.1)', border: '1px solid rgba(255,61,90,0.3)', borderRadius: 6, padding: '9px 13px', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--red)' },
+  redBtn: { background: 'rgba(255,61,90,0.15)', color: 'var(--red)', border: '1px solid rgba(255,61,90,0.3)' },
+  errMsg: {
+    background: 'rgba(255,61,90,0.1)',
+    border: '1px solid rgba(255,61,90,0.3)',
+    borderRadius: 6,
+    padding: '9px 13px',
+    fontFamily: 'var(--mono)',
+    fontSize: 12,
+    color: 'var(--red)',
+  },
 };

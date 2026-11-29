@@ -1,8 +1,5 @@
 import type { PostConfirmationTriggerHandler } from 'aws-lambda';
-import {
-  CognitoIdentityProviderClient,
-  AdminAddUserToGroupCommand,
-} from '@aws-sdk/client-cognito-identity-provider';
+import { CognitoIdentityProviderClient, AdminAddUserToGroupCommand } from '@aws-sdk/client-cognito-identity-provider';
 
 const client = new CognitoIdentityProviderClient();
 
@@ -13,7 +10,7 @@ export const handler: PostConfirmationTriggerHandler = async (event) => {
       GroupName: process.env.GROUP_NAME,
       Username: event.userName,
       UserPoolId: event.userPoolId,
-    })
+    }),
   );
   console.log(`Added ${event.userName} to ${process.env.GROUP_NAME}`);
   return event;

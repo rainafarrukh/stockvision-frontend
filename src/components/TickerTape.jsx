@@ -5,11 +5,16 @@ export default function TickerTape() {
   const [quotes, setQuotes] = useState([]);
 
   useEffect(() => {
-    api('/dashboard/ticker-tape').then(d => setQuotes(d.quotes || [])).catch(() => {});
+    api('/dashboard/ticker-tape')
+      .then((d) => setQuotes(d.quotes || []))
+      .catch(() => {});
   }, []);
 
   const items = quotes
-    .map(q => `${q.symbol}  ${q.price.toLocaleString()}  ${q.change_pct >= 0 ? '▲' : '▼'} ${Math.abs(q.change_pct).toFixed(2)}%`)
+    .map(
+      (q) =>
+        `${q.symbol}  ${q.price.toLocaleString()}  ${q.change_pct >= 0 ? '▲' : '▼'} ${Math.abs(q.change_pct).toFixed(2)}%`,
+    )
     .join('    ·    ');
 
   return (
@@ -21,7 +26,9 @@ export default function TickerTape() {
         }
       `}</style>
       <div style={styles.track}>
-        {items}{'    ·    '}{items}
+        {items}
+        {'    ·    '}
+        {items}
       </div>
     </div>
   );

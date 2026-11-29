@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import Navbar      from './components/Navbar';
-import TickerTape  from './components/TickerTape';
-import Dashboard   from './pages/Dashboard';
-import Markets     from './pages/Markets';
-import Stock       from './pages/Stock';
-import NewsFeed    from './pages/NewsFeed';
+import Navbar from './components/Navbar';
+import TickerTape from './components/TickerTape';
+import Dashboard from './pages/Dashboard';
+import Markets from './pages/Markets';
+import Stock from './pages/Stock';
+import NewsFeed from './pages/NewsFeed';
 import UserProfile from './pages/UserProfile';
-import Login       from './pages/Login';
-import HomePage    from './pages/HomePage';
-import Signup      from './pages/Signup';
+import Login from './pages/Login';
+import HomePage from './pages/HomePage';
+import Signup from './pages/Signup';
 import ResetPassword from './pages/ResetPassword';
-import Ranking     from './pages/Ranking';
-import Compare     from './pages/Compare';
-import { api }     from './api';
+import Ranking from './pages/Ranking';
+import Compare from './pages/Compare';
+import { Hub } from 'aws-amplify/utils';
+import { currentUser, logout } from './auth';
 
 // ── Global CSS Variables + Animations ────────────────────────────────────────
 const GLOBAL_STYLES = `
@@ -66,11 +67,10 @@ const GLOBAL_STYLES = `
 `;
 
 export default function App() {
-  const [page,          setPage]          = useState('home');
+  const [page, setPage] = useState('home');
   const [selectedStock, setSelectedStock] = useState('AAPL');
-  const [user,          setUser]          = useState(null); // { id, name, email, avatar, auth_provider }
-  const [resetToken,    setResetToken]    = useState(() => new URLSearchParams(window.location.search).get('reset'));
-  const [checking,      setChecking]      = useState(!!localStorage.getItem('sv_token'));
+  const [user, setUser] = useState(null); // { id, name, email, avatar, auth_provider }
+  const [checking, setChecking] = useState(true);
 
   // Inject global styles once
   useEffect(() => {
@@ -82,13 +82,19 @@ export default function App() {
     }
   }, []);
 
-  // Stay logged in after a page refresh if the saved token still works
+  // Stay signed in after a refresh, and finish a Google sign-in when Cognito sends the user back
   useEffect(() => {
-    if (!localStorage.getItem('sv_token')) return;
-    api('/auth/me')
-      .then(me => { setUser(me); setPage('dashboard'); })
-      .catch(() => localStorage.removeItem('sv_token'))
+    const signedIn = () =>
+      currentUser().then((me) => {
+        setUser(me);
+        setPage('dashboard');
+      });
+    signedIn()
+      .catch(() => {})
       .finally(() => setChecking(false));
+    return Hub.listen('auth', ({ payload }) => {
+      if (payload.event === 'signInWithRedirect') signedIn();
+    });
   }, []);
 
   const handleLogin = (userData) => {
@@ -96,51 +102,63 @@ export default function App() {
     setPage('dashboard');
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('sv_token');
+  const handleLogout = async () => {
+    await logout();
     setUser(null);
     setPage('login');
   };
 
   if (checking) return null;
 
-  // Opened from a password reset email (http://localhost:3000/?reset=...)
-  if (resetToken) {
-    return <ResetPassword token={resetToken} goToLogin={() => { window.history.replaceState(null, '', '/'); setResetToken(null); setPage('login'); }} />;
-  }
-
   // If not logged in, only show auth pages
   if (!user) {
-  if (page === 'signup') {
-    return <Signup onSignup={handleLogin} goToLogin={() => setPage('login')} />;
-  }
+    if (page === 'signup') {
+      return <Signup onSignup={handleLogin} goToLogin={() => setPage('login')} />;
+    }
 
-  if (page === 'login') {
-    return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} goToForgot={() => setPage('forgot')} />;
-  }
+    if (page === 'login') {
+      return <Login onLogin={handleLogin} goToSignup={() => setPage('signup')} goToForgot={() => setPage('forgot')} />;
+    }
 
-  if (page === 'forgot') {
-    return <ResetPassword goToLogin={() => setPage('login')} />;
-  }
+    if (page === 'forgot') {
+      return <ResetPassword goToLogin={() => setPage('login')} />;
+    }
 
-  if (page === 'home') {
-    return <HomePage setPage={setPage} />;
+    if (page === 'home') {
+      return <HomePage setPage={setPage} />;
+    }
   }
-}
 
   // Render the correct page
   const renderPage = () => {
     switch (page) {
-      case 'dashboard':   return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
-      case 'markets':     return <Markets     setPage={setPage} setSelectedStock={setSelectedStock} />;
-      case 'news':        return <NewsFeed />;
+      case 'dashboard':
+        return <Dashboard setPage={setPage} setSelectedStock={setSelectedStock} />;
+      case 'markets':
+        return <Markets setPage={setPage} setSelectedStock={setSelectedStock} />;
+      case 'news':
+        return <NewsFeed />;
       case 'stockdetail':
-      case 'predictions': return <Stock       stock={selectedStock} setStock={setSelectedStock} page={page} setPage={setPage} />;
-      case 'compare':     return <Compare />;
-      case 'ranking':     return <Ranking     setPage={setPage} setSelectedStock={setSelectedStock} />;
-      case 'profile':     return <UserProfile onLogout={handleLogout} user={user} setUser={setUser} setPage={setPage} setSelectedStock={setSelectedStock} />;
-      case 'home': return <HomePage setPage={setPage} />;
-      default:            return <Dashboard   setPage={setPage} setSelectedStock={setSelectedStock} />;
+      case 'predictions':
+        return <Stock stock={selectedStock} setStock={setSelectedStock} page={page} setPage={setPage} />;
+      case 'compare':
+        return <Compare />;
+      case 'ranking':
+        return <Ranking setPage={setPage} setSelectedStock={setSelectedStock} />;
+      case 'profile':
+        return (
+          <UserProfile
+            onLogout={handleLogout}
+            user={user}
+            setUser={setUser}
+            setPage={setPage}
+            setSelectedStock={setSelectedStock}
+          />
+        );
+      case 'home':
+        return <HomePage setPage={setPage} />;
+      default:
+        return <Dashboard setPage={setPage} setSelectedStock={setSelectedStock} />;
     }
   };
 
