@@ -176,6 +176,13 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     `${st.ticker} ${st.name || ''}`.toLowerCase().includes(filter.trim().toLowerCase()),
   );
 
+  // The My Stocks message (e.g. already in your stocks) hides itself after 4 seconds
+  useEffect(() => {
+    if (!listErr) return;
+    const timer = setTimeout(() => setListErr(''), 4000);
+    return () => clearTimeout(timer);
+  }, [listErr]);
+
   const [adding, setAdding] = useState(false);
   const addStock = async (pick) => {
     setListErr('');
