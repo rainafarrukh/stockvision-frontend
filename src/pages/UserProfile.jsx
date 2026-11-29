@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api';
 import { changeName, changePassword, deleteAccount } from '../auth';
+import { uploadData, getUrl } from 'aws-amplify/storage';
+import { generateClient } from 'aws-amplify/data';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
+
+// Profile picture in S3, one file per user in their own folder
+const picturePath = ({ identityId }) => `profile-pictures/${identityId}/avatar`;
+const pictureUrl = () =>
+  getUrl({ path: picturePath, options: { validateObjectExistence: true } }).then((r) => r.url.toString());
 
 // ── Modal wrapper ─────────────────────────────────────────────────────────────
 
@@ -66,12 +72,35 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const [note, setNote] = useState('');
   const [ticker, setTicker] = useState('');
   const [listErr, setListErr] = useState('');
+  const [picture, setPicture] = useState(null);
+  const [picErr, setPicErr] = useState('');
 
+  useEffect(() => {
+    pictureUrl()
+      .then(setPicture)
+      .catch(() => {}); // no picture uploaded yet
+  }, []);
+
+  const uploadPicture = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return setPicErr('Please choose an image file.');
+    setPicErr('');
+    try {
+      await uploadData({ path: picturePath, data: file, options: { contentType: file.type } }).result;
+      setPicture(await pictureUrl());
+    } catch (err) {
+      setPicErr(err.message);
+    }
+  };
+
+  // My Stocks are stored through the GraphQL API (AppSync); only the owner can read or change them
   const load = () =>
-    api('/watchlist')
-      .then((d) => {
-        setStocks(d.stocks);
-        setNote(d.note);
+    generateClient()
+      .models.MyStock.list()
+      .then(({ data }) => {
+        setStocks(data.map((d) => ({ id: d.id, ticker: d.ticker, name: '', signals: {} })));
+        setNote('Prices and signals for saved stocks come back with the full deployment.');
       })
       .catch((err) => setListErr(err.message));
   useEffect(() => {
@@ -82,7 +111,9 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     setListErr('');
     if (!ticker.trim()) return;
     try {
-      await api(`/watchlist/${ticker.trim()}`, { method: 'POST' });
+      const t = ticker.trim().toUpperCase();
+      if (stocks?.some((x) => x.ticker === t)) return setListErr(`${t} is already in My Stocks.`);
+      await generateClient().models.MyStock.create({ ticker: t });
       setTicker('');
       load();
     } catch (err) {
@@ -92,7 +123,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
   const removeStock = async (t) => {
     try {
-      await api(`/watchlist/${t}`, { method: 'DELETE' });
+      await generateClient().models.MyStock.delete({ id: stocks.find((x) => x.ticker === t).id });
       load();
     } catch (err) {
       setListErr(err.message);
@@ -183,16 +214,28 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
       {/* ── Avatar + name block ── */}
       <div style={s.profileCard}>
-        {user.avatar ? (
-          <img src={user.avatar} alt="" referrerPolicy="no-referrer" style={{ ...s.avatar, objectFit: 'cover' }} />
-        ) : (
-          <div style={s.avatar}>{initials}</div>
-        )}
+        <label title="Change profile picture" style={{ cursor: 'pointer' }}>
+          {picture || user.avatar ? (
+            <img
+              src={picture || user.avatar}
+              alt=""
+              referrerPolicy="no-referrer"
+              style={{ ...s.avatar, objectFit: 'cover' }}
+            />
+          ) : (
+            <div style={s.avatar}>{initials}</div>
+          )}
+          <input type="file" accept="image/*" onChange={uploadPicture} style={{ display: 'none' }} />
+        </label>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'var(--display)', fontSize: 20, fontWeight: 700 }}>{user.name}</div>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text3)', marginTop: 4 }}>
             {user.email}
           </div>
+          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
+            Click your picture to change it
+          </div>
+          {picErr && <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 6 }}>{picErr}</div>}
         </div>
       </div>
 
