@@ -94,6 +94,26 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     }
   };
 
+  // Admins only: post or clear the announcement every user sees
+  const [announcement, setAnnouncement] = useState('');
+  const postAnnouncement = () =>
+    run(async () => {
+      if (!announcement.trim()) return setMsg('Please type a message.');
+      const { errors } = await generateClient().models.Announcement.create({ message: announcement.trim() });
+      if (errors) return setMsg(errors[0].message);
+      setDone(true);
+    });
+  const clearAnnouncements = () =>
+    run(async () => {
+      const client = generateClient();
+      const { data } = await client.models.Announcement.list();
+      for (const a of data) {
+        const { errors } = await client.models.Announcement.delete({ id: a.id });
+        if (errors) return setMsg(errors[0].message);
+      }
+      setDone(true);
+    });
+
   const removePicture = async () => {
     setPicErr('');
     try {
@@ -204,6 +224,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const settings = [
     ['username', '✎', 'Edit Username', 'Change the name shown on your account'],
     ['picture', '◐', 'Profile Picture', 'Add, change or remove your profile picture'],
+    ...(user.isAdmin ? [['announce', '📣', 'Post Announcement', 'Admins only: a message every user sees']] : []),
     ...(google ? [] : [['password', '🔒', 'Change Password', 'Update your account password']]),
     ['glossary', '?', 'What the Terms Mean', 'Plain explanations of RSI, P/E, likely range and more'],
     ['logout', '→', 'Sign Out', 'Log out of your account'],
@@ -494,6 +515,28 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
             )}
           </div>
           {picErr && <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 12 }}>{picErr}</div>}
+        </Modal>
+      )}
+
+      {modal === 'announce' && (
+        <Modal title="Post Announcement" onClose={closeModal}>
+          <textarea
+            value={announcement}
+            onChange={(e) => setAnnouncement(e.target.value)}
+            placeholder="For example: Prices were updated late today."
+            rows={3}
+            style={{ ...s.input, width: '100%', resize: 'vertical', marginBottom: 12 }}
+          />
+          {msg && <div style={{ fontSize: 12, color: 'var(--red)', marginBottom: 12 }}>{msg}</div>}
+          {done && <div style={{ fontSize: 12, color: 'var(--green)', marginBottom: 12 }}>Done.</div>}
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button onClick={postAnnouncement} style={{ ...s.btn, flex: 1 }}>
+              Post
+            </button>
+            <button onClick={clearAnnouncements} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>
+              Clear All
+            </button>
+          </div>
         </Modal>
       )}
 

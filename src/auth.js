@@ -25,12 +25,14 @@ Amplify.configure(outputs);
 export async function currentUser() {
   const { userId } = await getCurrentUser();
   const a = await fetchUserAttributes();
+  const groups = (await fetchAuthSession()).tokens?.idToken?.payload['cognito:groups'] || [];
   return {
     id: userId,
     name: a.name || a.email.split('@')[0],
     email: a.email,
     avatar: a.picture,
     auth_provider: a.identities ? 'google' : 'email',
+    isAdmin: groups.includes('Admins'),
   };
 }
 
