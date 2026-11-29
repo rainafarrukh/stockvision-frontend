@@ -1,5 +1,5 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { Duration } from 'aws-cdk-lib';
+import { Duration, Stack } from 'aws-cdk-lib';
 import {
   AuthorizationType,
   CognitoUserPoolsAuthorizer,
@@ -9,6 +9,7 @@ import {
   RestApi,
 } from 'aws-cdk-lib/aws-apigateway';
 import { Alarm, ComparisonOperator, TreatMissingData } from 'aws-cdk-lib/aws-cloudwatch';
+import { Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { auth } from './auth/resource';
 import { storage } from './storage/resource';
 import { data } from './data/resource';
@@ -31,6 +32,19 @@ backend.auth.resources.cfnResources.cfnUserPool.policies = {
     requireSymbols: false,
   },
 };
+
+// Signed-in users in a group (Users, Admins) get that group's IAM role, so the group roles
+// also need access to the user's own profile picture folder (and nothing else)
+const bucket = backend.storage.resources.bucket;
+new Policy(Stack.of(bucket), 'GroupProfilePictureAccess', {
+  roles: Object.values(backend.auth.resources.groups).map((g) => g.role),
+  statements: [
+    new PolicyStatement({
+      actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
+      resources: [bucket.arnForObjects('profile-pictures/${cognito-identity.amazonaws.com:sub}/*')],
+    }),
+  ],
+});
 
 // The Lambda reads the stock data files from the snapshot/ folder of the S3 bucket
 const lambda = backend.stockApi.resources.lambda;
