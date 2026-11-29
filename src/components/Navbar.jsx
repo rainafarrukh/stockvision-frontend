@@ -1,15 +1,16 @@
 import React from 'react';
 
 const links = [
-  { id: 'dashboard',   label: 'Dashboard'       },
-  { id: 'markets',     label: 'Markets'          },
-  { id: 'stockdetail', label: 'Stock'            },
-  { id: 'news',        label: 'News & Sentiment' },
-  { id: 'ranking',     label: '1-Year Ranking'   },
-  { id: 'compare',     label: 'Compare'          },
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'markets', label: 'Markets' },
+  { id: 'stockdetail', label: 'Stock' },
+  { id: 'news', label: 'News & Sentiment' },
+  { id: 'ranking', label: '1-Year Ranking' },
+  { id: 'compare', label: 'Compare' },
 ];
 
-export default function Navbar({ page, setPage, user }) {  return (
+export default function Navbar({ page, setPage, user }) {
+  return (
     <nav style={styles.nav}>
       {/* Logo */}
       <div style={styles.logo}>
@@ -19,15 +20,19 @@ export default function Navbar({ page, setPage, user }) {  return (
 
       {/* Nav Links */}
       <div style={styles.links}>
-        {links.map(l => (
+        {links.map((l) => (
           <button
             key={l.id}
             onClick={() => setPage(l.id)}
             style={{
               ...styles.link,
-              color:       (page === l.id || (l.id === 'stockdetail' && page === 'predictions')) ? 'var(--accent)' : 'var(--text2)',
-              fontWeight:  (page === l.id || (l.id === 'stockdetail' && page === 'predictions')) ? 600 : 400,
-              borderBottom: (page === l.id || (l.id === 'stockdetail' && page === 'predictions')) ? '2px solid var(--accent)' : '2px solid transparent',
+              color:
+                page === l.id || (l.id === 'stockdetail' && page === 'predictions') ? 'var(--accent)' : 'var(--text2)',
+              fontWeight: page === l.id || (l.id === 'stockdetail' && page === 'predictions') ? 600 : 400,
+              borderBottom:
+                page === l.id || (l.id === 'stockdetail' && page === 'predictions')
+                  ? '2px solid var(--accent)'
+                  : '2px solid transparent',
             }}
           >
             {l.label}
@@ -38,9 +43,12 @@ export default function Navbar({ page, setPage, user }) {  return (
       {/* Time + Avatar */}
       <div style={styles.right}>
         <span style={styles.time}>
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW YORK
+          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW
+          YORK
         </span>
-        <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">{user.name[0].toUpperCase()}</div>
+        <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">
+          {user.name[0].toUpperCase()}
+        </div>
       </div>
     </nav>
   );

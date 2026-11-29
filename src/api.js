@@ -1,11 +1,12 @@
 // One place for every call to the StockVision backend.
+import { idToken } from './auth';
+
 export const API = 'http://localhost:8000/api';
-export const GOOGLE_CLIENT_ID = '568272400304-nprjragkaphfinum2j4c9dckcihk3t96.apps.googleusercontent.com';
 
 export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
 export async function api(path, { method = 'GET', body } = {}) {
-  const token = localStorage.getItem('sv_token');
+  const token = await idToken();
   let res;
   try {
     res = await fetch(`${API}${path}`, {
@@ -17,7 +18,9 @@ export async function api(path, { method = 'GET', body } = {}) {
       body: body && JSON.stringify(body),
     });
   } catch {
-    throw new Error("Can't reach the backend. Check that uvicorn is running and look at its Terminal window for errors.");
+    throw new Error(
+      "Can't reach the backend. Check that uvicorn is running and look at its Terminal window for errors.",
+    );
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

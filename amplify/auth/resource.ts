@@ -17,7 +17,7 @@ export const auth = defineAuth({
       logoutUrls: appUrls,
     },
   },
-  groups: ['Users'],
+  groups: ['Users', 'Admins'],
   triggers: { postConfirmation },
   access: (allow) => [allow.resource(postConfirmation).to(['addUserToGroup'])],
 });
