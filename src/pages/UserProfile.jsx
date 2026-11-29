@@ -151,13 +151,38 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     load();
   }, []);
 
+  // While typing in the Add box, show the matching stocks (waits 300 ms after the last key)
+  const [matches, setMatches] = useState([]);
+  useEffect(() => {
+    const text = ticker.trim();
+    if (!text) return setMatches([]);
+    let current = true;
+    const timer = setTimeout(
+      () =>
+        api(`/search?q=${encodeURIComponent(text)}&limit=25`)
+          .then((d) => current && setMatches(d.results))
+          .catch(() => current && setMatches([])),
+      300,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [ticker]);
+
+  // Search box for filtering the user's own stocks
+  const [filter, setFilter] = useState('');
+  const shown = (stocks || []).filter((st) =>
+    `${st.ticker} ${st.name || ''}`.toLowerCase().includes(filter.trim().toLowerCase()),
+  );
+
   const [adding, setAdding] = useState(false);
-  const addStock = async () => {
+  const addStock = async (pick) => {
     setListErr('');
-    if (!ticker.trim() || adding) return;
+    if (!(pick || ticker).trim() || adding) return;
     setAdding(true); // stops a second click from adding the same stock twice
     try {
-      const t = ticker.trim().toUpperCase();
+      const t = (pick || ticker).trim().toUpperCase();
       const client = generateClient();
       const { data } = await client.models.MyStock.list(); // check the saved list, not the one on screen
       if (data.some((x) => x.ticker === t)) {
@@ -300,7 +325,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
               Click a stock to see its full page and predictions
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, position: 'relative' }}>
             <input
               value={ticker}
               onChange={(e) => setTicker(e.target.value.toUpperCase())}
@@ -308,9 +333,19 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
               style={{ ...s.input, width: 160 }}
               onKeyDown={(e) => e.key === 'Enter' && addStock()}
             />
-            <button onClick={addStock} disabled={adding} style={{ ...s.btn, width: 80 }}>
+            <button onClick={() => addStock()} disabled={adding} style={{ ...s.btn, width: 80 }}>
               {adding ? '...' : 'Add'}
             </button>
+            {matches.length > 0 && (
+              <div style={s.matches}>
+                {matches.map((m) => (
+                  <div key={m.ticker} onClick={() => addStock(m.ticker)} style={s.match}>
+                    <span style={{ color: 'var(--accent)' }}>{m.ticker}</span>
+                    <span style={{ color: 'var(--text2)', fontSize: 11 }}>{m.name}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         {listErr && <div style={{ ...s.errMsg, marginBottom: 12 }}>{listErr}</div>}
@@ -321,6 +356,12 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
           <div style={s.actionSub}>You haven't added any stocks yet. Type a ticker above and click Add.</div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Search my stocks"
+              style={{ ...s.input, width: '100%', marginBottom: 12 }}
+            />
             <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--mono)', fontSize: 12 }}>
               <thead>
                 <tr>
@@ -332,7 +373,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
                 </tr>
               </thead>
               <tbody>
-                {stocks.map((st) => (
+                {shown.map((st) => (
                   <tr
                     key={st.ticker}
                     style={{ cursor: 'pointer' }}
@@ -742,6 +783,29 @@ const s = {
   td: { padding: '10px', borderBottom: '1px solid var(--border)', verticalAlign: 'top' },
   okMsg: { textAlign: 'center', padding: '12px 0', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--green)' },
   confirmText: { fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--text2)', marginBottom: 22, lineHeight: 1.7 },
+  matches: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: 4,
+    maxHeight: 300,
+    overflowY: 'auto',
+    background: 'var(--bg2)',
+    border: '1px solid var(--border)',
+    borderRadius: 6,
+    zIndex: 10,
+  },
+  match: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: '8px 12px',
+    cursor: 'pointer',
+    borderBottom: '1px solid var(--border)',
+    fontFamily: 'var(--mono)',
+    fontSize: 12,
+  },
   redBtn: { background: 'rgba(255,61,90,0.15)', color: 'var(--red)', border: '1px solid rgba(255,61,90,0.3)' },
   errMsg: {
     background: 'rgba(255,61,90,0.1)',
