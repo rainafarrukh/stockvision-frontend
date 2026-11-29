@@ -220,6 +220,7 @@ export default function Signup({ onSignup, goToLogin }) {
                 <label style={labelStyle}>CONFIRMATION CODE</label>
                 <input
                   value={code}
+                  autoComplete="one-time-code"
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="123456"
                   style={inputStyle}
