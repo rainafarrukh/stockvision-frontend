@@ -167,7 +167,7 @@ export default function App() {
     <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
       <TickerTape />
       <Navbar page={page} setPage={setPage} user={user} />
-      <Announcement page={page} />
+      <Announcement />
       <main>{renderPage()}</main>
     </div>
   );
