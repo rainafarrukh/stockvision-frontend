@@ -1,14 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { changeName, changePassword, deleteAccount } from '../auth';
-import { uploadData, getUrl, remove } from 'aws-amplify/storage';
+import { uploadData, remove } from 'aws-amplify/storage';
+import { picturePath, pictureUrl } from '../picture';
 import { generateClient } from 'aws-amplify/data';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
-
-// Profile picture in S3, one file per user in their own folder
-const picturePath = ({ identityId }) => `profile-pictures/${identityId}/avatar`;
-const pictureUrl = () =>
-  getUrl({ path: picturePath, options: { validateObjectExistence: true } }).then((r) => r.url.toString());
 
 // ── Modal wrapper ─────────────────────────────────────────────────────────────
 
