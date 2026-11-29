@@ -53,6 +53,7 @@ export default function ResetPassword({ goToLogin }) {
       <input
         type={type}
         value={value}
+        autoComplete={label.startsWith('CODE') ? 'one-time-code' : undefined} // stops the browser filling in the email here
         onChange={(e) => set(e.target.value)}
         placeholder={placeholder}
         style={s.input}

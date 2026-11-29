@@ -5,7 +5,12 @@ const appUrls = ['http://localhost:3000/', 'https://main.d22gi1mtpmg1ke.amplifya
 
 export const auth = defineAuth({
   loginWith: {
-    email: true,
+    // The same email is used for sign-up and forgot-password codes, so keep the wording general
+    email: {
+      verificationEmailSubject: 'Your StockVision code',
+      verificationEmailBody: (createCode: () => string) =>
+        `Your StockVision code is ${createCode()}. It expires in 1 hour.`,
+    },
     externalProviders: {
       google: {
         clientId: secret('GOOGLE_CLIENT_ID'),
