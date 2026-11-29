@@ -91,24 +91,31 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     }
   };
 
-  // Admins only: post or clear the announcement every user sees
+  // Admins only: post announcements every user sees, or delete them
   const [announcement, setAnnouncement] = useState('');
+  const [announcements, setAnnouncements] = useState([]);
+  useEffect(() => {
+    if (modal !== 'announce') return;
+    generateClient()
+      .models.Announcement.list()
+      .then(({ data }) => setAnnouncements([...data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))))
+      .catch((err) => setMsg(err.message));
+  }, [modal]);
   const postAnnouncement = () =>
     run(async () => {
       if (!announcement.trim()) return setMsg('Please type a message.');
-      const { errors } = await generateClient().models.Announcement.create({ message: announcement.trim() });
+      const { data, errors } = await generateClient().models.Announcement.create({ message: announcement.trim() });
       if (errors) return setMsg(errors[0].message);
+      setAnnouncements((list) => [data, ...list]);
+      setAnnouncement('');
       setDone(true);
     });
-  const clearAnnouncements = () =>
+  const deleteAnnouncement = (id) =>
     run(async () => {
-      const client = generateClient();
-      const { data } = await client.models.Announcement.list();
-      for (const a of data) {
-        const { errors } = await client.models.Announcement.delete({ id: a.id });
-        if (errors) return setMsg(errors[0].message);
-      }
-      setDone(true);
+      const { errors } = await generateClient().models.Announcement.delete({ id });
+      if (errors) return setMsg(errors[0].message);
+      setAnnouncements((list) => list.filter((a) => a.id !== id));
+      setDone(false);
     });
 
   const removePicture = async () => {
@@ -240,7 +247,9 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const settings = [
     ['username', '✎', 'Edit Username', 'Change the name shown on your account'],
     ['picture', '◐', 'Profile Picture', 'Add, change or remove your profile picture'],
-    ...(user.isAdmin ? [['announce', '📣', 'Post Announcement', 'Admins only: a message every user sees']] : []),
+    ...(user.isAdmin
+      ? [['announce', '📣', 'Announcements', 'Admins only: post or delete the message every user sees']]
+      : []),
     ...(google ? [] : [['password', '🔒', 'Change Password', 'Update your account password']]),
     ['glossary', '?', 'What the Terms Mean', 'Plain explanations of RSI, P/E, likely range and more'],
     ['logout', '→', 'Sign Out', 'Log out of your account'],
@@ -535,7 +544,7 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
       )}
 
       {modal === 'announce' && (
-        <Modal title="Post Announcement" onClose={closeModal}>
+        <Modal title="Announcements" onClose={closeModal}>
           <textarea
             value={announcement}
             onChange={(e) => setAnnouncement(e.target.value)}
@@ -544,15 +553,30 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
             style={{ ...s.input, width: '100%', resize: 'vertical', marginBottom: 12 }}
           />
           {msg && <div style={{ fontSize: 12, color: 'var(--red)', marginBottom: 12 }}>{msg}</div>}
-          {done && <div style={{ fontSize: 12, color: 'var(--green)', marginBottom: 12 }}>Done.</div>}
-          <div style={{ display: 'flex', gap: 10 }}>
-            <button onClick={postAnnouncement} style={{ ...s.btn, flex: 1 }}>
-              Post
-            </button>
-            <button onClick={clearAnnouncements} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>
-              Clear All
-            </button>
+          {done && <div style={{ fontSize: 12, color: 'var(--green)', marginBottom: 12 }}>Posted.</div>}
+          <button onClick={postAnnouncement} style={{ ...s.btn, width: '100%', marginBottom: 18 }}>
+            Post
+          </button>
+          <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 8 }}>
+            {announcements.length ? 'POSTED (the newest one is shown to users)' : 'No announcements posted.'}
           </div>
+          {announcements.map((a) => (
+            <div
+              key={a.id}
+              style={{
+                display: 'flex',
+                gap: 10,
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 8,
+              }}
+            >
+              <span style={{ fontSize: 13, color: 'var(--text2)', wordBreak: 'break-word' }}>{a.message}</span>
+              <button onClick={() => deleteAnnouncement(a.id)} style={{ ...s.btn, ...s.redBtn, flexShrink: 0 }}>
+                Delete
+              </button>
+            </div>
+          ))}
         </Modal>
       )}
 
