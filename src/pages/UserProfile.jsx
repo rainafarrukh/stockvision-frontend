@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
 import { changeName, changePassword, deleteAccount } from '../auth';
-import { pictureUrl, savePicture, deletePicture } from '../picture';
 import { generateClient } from 'aws-amplify/data';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
@@ -68,64 +67,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const [note, setNote] = useState('');
   const [ticker, setTicker] = useState('');
   const [listErr, setListErr] = useState('');
-  const [picture, setPicture] = useState(null);
-  const [picErr, setPicErr] = useState('');
-
-  useEffect(() => {
-    pictureUrl()
-      .then(setPicture)
-      .catch(() => {}); // no picture uploaded yet
-  }, []);
-
-  const uploadPicture = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) return setPicErr('Please choose an image file.');
-    setPicErr('');
-    try {
-      setPicture(await savePicture(file));
-    } catch (err) {
-      setPicErr(err.message);
-    }
-  };
-
-  // Admins only: post announcements every user sees, or delete them
-  const [announcement, setAnnouncement] = useState('');
-  const [announcements, setAnnouncements] = useState([]);
-  useEffect(() => {
-    if (modal !== 'announce') return;
-    generateClient()
-      .models.Announcement.list()
-      .then(({ data }) => setAnnouncements([...data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))))
-      .catch((err) => setMsg(err.message));
-  }, [modal]);
-  const postAnnouncement = () =>
-    run(async () => {
-      if (!announcement.trim()) return setMsg('Please type a message.');
-      const { data, errors } = await generateClient().models.Announcement.create({ message: announcement.trim() });
-      if (errors) return setMsg(errors[0].message);
-      setAnnouncements((list) => [data, ...list]);
-      setAnnouncement('');
-      setDone(true);
-    });
-  const deleteAnnouncement = (id) =>
-    run(async () => {
-      const { errors } = await generateClient().models.Announcement.delete({ id });
-      if (errors) return setMsg(errors[0].message);
-      setAnnouncements((list) => list.filter((a) => a.id !== id));
-      setDone(false);
-    });
-
-  const removePicture = async () => {
-    setPicErr('');
-    try {
-      await deletePicture();
-      setPicture(null);
-    } catch (err) {
-      setPicErr(err.message);
-    }
-  };
-
   // My Stocks are stored through the GraphQL API (AppSync); only the owner can read or change them
   // The saved tickers come from the GraphQL API (AppSync); each stock's price and signals come from the REST API
   const load = () =>
@@ -276,10 +217,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
   const settings = [
     ['username', '✎', 'Edit Username', 'Change the name shown on your account'],
-    ['picture', '◐', 'Profile Picture', 'Add, change or remove your profile picture'],
-    ...(user.isAdmin
-      ? [['announce', '📣', 'Announcements', 'Admins only: post or delete the message every user sees']]
-      : []),
     ...(google ? [] : [['password', '🔒', 'Change Password', 'Update your account password']]),
     ['glossary', '?', 'What the Terms Mean', 'Plain explanations of RSI, P/E, likely range and more'],
     ['logout', '→', 'Sign Out', 'Log out of your account'],
@@ -301,13 +238,8 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
       {/* ── Avatar + name block ── */}
       <div style={s.profileCard}>
-        {picture || user.avatar ? (
-          <img
-            src={picture || user.avatar}
-            alt=""
-            referrerPolicy="no-referrer"
-            style={{ ...s.avatar, objectFit: 'cover' }}
-          />
+        {user.avatar ? (
+          <img src={user.avatar} alt="" referrerPolicy="no-referrer" style={{ ...s.avatar, objectFit: 'cover' }} />
         ) : (
           <div style={s.avatar}>{initials}</div>
         )}
@@ -562,70 +494,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
               </div>
             ))}
           </div>
-        </Modal>
-      )}
-
-      {modal === 'picture' && (
-        <Modal title="Profile Picture" onClose={closeModal}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
-            {picture ? (
-              <img src={picture} alt="" style={{ ...s.avatar, objectFit: 'cover' }} />
-            ) : (
-              <div style={s.avatar}>{initials}</div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <label style={{ ...s.btn, flex: 1, textAlign: 'center', cursor: 'pointer' }}>
-              {picture ? 'Change Picture' : 'Add Picture'}
-              <input type="file" accept="image/*" onChange={uploadPicture} style={{ display: 'none' }} />
-            </label>
-            {picture && (
-              <button onClick={removePicture} style={{ ...s.btn, ...s.redBtn, flex: 1 }}>
-                Remove Picture
-              </button>
-            )}
-          </div>
-          {picErr && <div style={{ fontSize: 12, color: 'var(--red)', marginTop: 12 }}>{picErr}</div>}
-        </Modal>
-      )}
-
-      {modal === 'announce' && (
-        <Modal title="Announcements" onClose={closeModal}>
-          <textarea
-            value={announcement}
-            onChange={(e) => setAnnouncement(e.target.value)}
-            placeholder="For example: Prices were updated late today."
-            rows={3}
-            style={{ ...s.input, width: '100%', resize: 'vertical', marginBottom: 12 }}
-          />
-          {msg && <div style={{ fontSize: 12, color: 'var(--red)', marginBottom: 12 }}>{msg}</div>}
-          {done && <div style={{ fontSize: 12, color: 'var(--green)', marginBottom: 12 }}>Posted.</div>}
-          <button onClick={postAnnouncement} style={{ ...s.btn, width: '100%', marginBottom: 18 }}>
-            Post
-          </button>
-          <div style={{ fontSize: 11, color: 'var(--text3)', marginBottom: 8 }}>
-            {announcements.length ? 'POSTED (the newest one is shown to users)' : 'No announcements posted.'}
-          </div>
-          {announcements.map((a) => (
-            <div
-              key={a.id}
-              style={{
-                display: 'flex',
-                gap: 10,
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 8,
-              }}
-            >
-              <span style={{ flex: 1, fontSize: 13, color: 'var(--text2)', wordBreak: 'break-word' }}>{a.message}</span>
-              <button
-                onClick={() => deleteAnnouncement(a.id)}
-                style={{ ...s.btn, ...s.redBtn, width: 'auto', padding: '8px 14px', flexShrink: 0 }}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
         </Modal>
       )}
 

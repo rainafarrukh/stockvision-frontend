@@ -7,13 +7,6 @@ const schema = a.schema({
       ticker: a.string().required(),
     })
     .authorization((allow) => [allow.owner()]),
-
-  // Admin announcement: only the Admins group can post or remove it, every signed-in user can read it
-  Announcement: a
-    .model({
-      message: a.string().required(),
-    })
-    .authorization((allow) => [allow.groups(['Admins']), allow.authenticated().to(['read'])]),
 });
 
 export type Schema = ClientSchema<typeof schema>;

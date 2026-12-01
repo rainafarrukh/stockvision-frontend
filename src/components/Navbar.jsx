@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import { pictureUrl } from '../picture';
+import React from 'react';
 
 const links = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -11,13 +10,6 @@ const links = [
 ];
 
 export default function Navbar({ page, setPage, user }) {
-  const [picture, setPicture] = useState(null);
-  useEffect(() => {
-    pictureUrl()
-      .then(setPicture)
-      .catch(() => setPicture(null)); // no picture uploaded
-  }, [page]);
-
   return (
     <nav style={styles.nav}>
       {/* Logo */}
@@ -54,19 +46,9 @@ export default function Navbar({ page, setPage, user }) {
           {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW
           YORK
         </span>
-        {picture ? (
-          <img
-            src={picture}
-            alt=""
-            onClick={() => setPage('profile')}
-            title="My Profile"
-            style={{ ...styles.avatar, objectFit: 'cover' }}
-          />
-        ) : (
-          <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">
-            {user.name[0].toUpperCase()}
-          </div>
-        )}
+        <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">
+          {user.name[0].toUpperCase()}
+        </div>
       </div>
     </nav>
   );

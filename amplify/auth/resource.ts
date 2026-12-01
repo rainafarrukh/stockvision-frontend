@@ -1,5 +1,4 @@
 import { defineAuth, secret } from '@aws-amplify/backend';
-import { postConfirmation } from './post-confirmation/resource';
 
 const appUrls = ['http://localhost:3000/', 'https://main.d22gi1mtpmg1ke.amplifyapp.com/'];
 
@@ -22,7 +21,4 @@ export const auth = defineAuth({
       logoutUrls: appUrls,
     },
   },
-  groups: ['Users', 'Admins'],
-  triggers: { postConfirmation },
-  access: (allow) => [allow.resource(postConfirmation).to(['addUserToGroup'])],
 });

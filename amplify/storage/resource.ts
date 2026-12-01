@@ -1,9 +1,7 @@
 import { defineStorage } from '@aws-amplify/backend';
 
-// S3 bucket for profile pictures. Each signed-in user can only read and write their own folder.
+// S3 bucket for the stock data the REST API serves (snapshot/ folder). Only the stock-api Lambda reads it.
+// The name is kept from the cloud project so the existing bucket and its data stay in place.
 export const storage = defineStorage({
   name: 'stockvisionPictures',
-  access: (allow) => ({
-    'profile-pictures/{entity_id}/*': [allow.entity('identity').to(['read', 'write', 'delete'])],
-  }),
 });
