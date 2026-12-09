@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 const links = [
   { id: 'dashboard', label: 'Dashboard' },
@@ -10,6 +10,13 @@ const links = [
 ];
 
 export default function Navbar({ page, setPage, user }) {
+  // New York time, because US market hours (9:30 am to 4 pm) follow it. Updates every 30 seconds.
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <nav style={styles.nav}>
       {/* Logo */}
@@ -43,8 +50,7 @@ export default function Navbar({ page, setPage, user }) {
       {/* Time + Avatar */}
       <div style={styles.right}>
         <span style={styles.time}>
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW
-          YORK
+          {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW YORK
         </span>
         <div style={styles.avatar} onClick={() => setPage('profile')} title="My Profile">
           {user.name[0].toUpperCase()}
