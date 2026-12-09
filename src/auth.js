@@ -44,7 +44,12 @@ export async function idToken() {
 }
 
 export async function login(email, password) {
-  const { nextStep } = await signIn({ username: email, password });
+  // An old session can be left in the browser (for example after an app update): clear it and try again
+  const { nextStep } = await signIn({ username: email, password }).catch(async (err) => {
+    if (err.name !== 'UserAlreadyAuthenticatedException') throw err;
+    await signOut();
+    return signIn({ username: email, password });
+  });
   if (nextStep.signInStep === 'CONFIRM_SIGN_UP')
     throw new Error('Your email is not confirmed yet. Please use the code we emailed you when you signed up.');
   return currentUser();
