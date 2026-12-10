@@ -64,7 +64,8 @@ export default function StockDetail({ stock }) {
 
   const color = s.price.change_pct >= 0 ? 'var(--green)' : 'var(--red)';
   const ind = s.indicators;
-  const q = s.latest_quote;
+  // Use the Alpha Vantage quote only if it isn't older than our own latest close
+  const q = s.latest_quote?.latest_trading_day >= s.as_of ? s.latest_quote : null;
   const above = (v) => (v == null ? 'neutral' : s.price.close > v ? 'bullish' : 'bearish');
 
   return (
