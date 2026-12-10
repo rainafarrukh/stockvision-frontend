@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { api } from '../api';
+import { generateClient } from 'aws-amplify/data';
 import { Term, GLOSSARY } from '../glossary';
 
 const money = (v) => (v == null ? 'N/A' : `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`);
@@ -36,6 +37,7 @@ export default function StockDetail({ stock }) {
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
+  const [mine, setMine] = useState(false); // already in My Stocks
 
   useEffect(() => {
     setError('');
@@ -45,10 +47,20 @@ export default function StockDetail({ stock }) {
       .catch((err) => setError(err.message));
   }, [stock, period]);
 
+  // My Stocks is saved in DynamoDB (AppSync), the same list as on the profile page
+  useEffect(() => {
+    generateClient()
+      .models.MyStock.list()
+      .then(({ data }) => setMine(data.some((x) => x.ticker === stock)))
+      .catch(() => setMine(false));
+  }, [stock]);
+
   const addToMyStocks = async () => {
     try {
-      await api(`/watchlist/${stock}`, { method: 'POST' });
-      setAdded('Added to My Stocks.');
+      const client = generateClient();
+      const { data } = await client.models.MyStock.list();
+      if (!data.some((x) => x.ticker === stock)) await client.models.MyStock.create({ ticker: stock });
+      setMine(true);
     } catch (err) {
       setAdded(err.message);
     }
@@ -94,18 +106,24 @@ export default function StockDetail({ stock }) {
           <div style={{ ...styles.label, marginTop: 6 }}>
             {q ? `LATEST PRICE, ${q.latest_trading_day}` : `CLOSE ON ${s.as_of}`}
           </div>
-          <button
-            onClick={addToMyStocks}
-            style={{
-              ...styles.periodBtn,
-              borderColor: 'var(--accent)',
-              color: 'var(--accent)',
-              background: 'none',
-              marginTop: 10,
-            }}
-          >
-            + Add to My Stocks
-          </button>
+          {mine ? (
+            <span style={{ ...styles.label, display: 'inline-block', marginTop: 10, color: 'var(--green)' }}>
+              ✓ In My Stocks
+            </span>
+          ) : (
+            <button
+              onClick={addToMyStocks}
+              style={{
+                ...styles.periodBtn,
+                borderColor: 'var(--accent)',
+                color: 'var(--accent)',
+                background: 'none',
+                marginTop: 10,
+              }}
+            >
+              + Add to My Stocks
+            </button>
+          )}
           {added && <span style={{ ...styles.label, marginLeft: 10 }}>{added}</span>}
         </div>
       </div>
