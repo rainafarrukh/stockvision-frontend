@@ -282,9 +282,7 @@ function Simulator({ stock, horizon }) {
             ({sign(res.buy_and_hold_benchmark.roi_pct)}).
           </div>
           <div style={styles.note}>
-            {res.strategy.number_of_trades} trades, {res.strategy.winning_trades} made a profit. Includes a 0.1% fee on
-            every buy and sell. The predictions came from models that never saw these 2 years. Past results don't
-            guarantee future ones.
+            The predictions came from models that never saw these 2 years. Past results don't guarantee future ones.
           </div>
         </>
       )}
