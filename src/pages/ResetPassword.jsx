@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { isEmail } from '../api';
 import { sendResetCode, setNewPassword } from '../auth';
 
-// Step 1: Cognito emails a code. Step 2 (token = true): enter the code and a new password.
 export default function ResetPassword({ goToLogin }) {
   const [token, setToken] = useState(false);
   const [code, setCode] = useState('');
@@ -53,7 +52,7 @@ export default function ResetPassword({ goToLogin }) {
       <input
         type={type}
         value={value}
-        autoComplete={label.startsWith('CODE') ? 'one-time-code' : undefined} // stops the browser filling in the email here
+        autoComplete={label.startsWith('CODE') ? 'one-time-code' : undefined}
         onChange={(e) => set(e.target.value)}
         placeholder={placeholder}
         style={s.input}

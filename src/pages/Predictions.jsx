@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { api } from '../api';
 import { HORIZONS, direction } from './Markets';
@@ -9,7 +9,7 @@ const MODEL_NAMES = { xgb: 'Prediction 1', lstm: 'Prediction 2', ensemble: 'Pred
 const SHORT = { '1_day': '1D', '1_week': '1W', '2_weeks': '2W', '3_weeks': '3W', '4_weeks': '4W' };
 const sign = (v, d = 2) => `${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}%`;
 const money = (v) => `$${Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-const optional = (p) => p.catch(() => null); // a missing part (no track record yet, not ranked) isn't an error
+const optional = (p) => p.catch(() => null);
 
 export default function Predictions({ stock, setPage }) {
   const [tab, setTab] = useState('1_week');
@@ -38,7 +38,6 @@ export default function Predictions({ stock, setPage }) {
   const w = why?.horizons?.[tab];
   const noTrust = h && h.change_pct === 0 && h.signal.label === 'No clear signal';
 
-  // Forecast path: today, then each horizon's predicted price and likely range
   const path = [
     { name: 'Today', price: pred.current_close, range: [pred.current_close, pred.current_close] },
     ...HORIZONS.map(([k]) => ({
@@ -50,7 +49,6 @@ export default function Predictions({ stock, setPage }) {
 
   return (
     <div>
-      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 }}>
         <div>
           <div style={styles.label}>PREDICTIONS · BASED ON THE CLOSE ON {pred.as_of_date?.slice(0, 10)}</div>
@@ -66,7 +64,6 @@ export default function Predictions({ stock, setPage }) {
         </div>
       </div>
 
-      {/* Horizon tabs */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         {[...HORIZONS, ['1_year', '1 year']].map(([k, name]) => (
           <button key={k} onClick={() => setTab(k)} style={styles.btn(tab === k)}>
@@ -80,7 +77,6 @@ export default function Predictions({ stock, setPage }) {
       ) : (
         <>
           <div style={styles.grid}>
-            {/* Forecast card */}
             <div style={styles.card}>
               <div style={styles.label}>FORECAST</div>
               <div style={{ fontSize: 15, margin: '8px 0 14px', lineHeight: 1.5 }}>{w?.summary || '...'}</div>
@@ -106,7 +102,6 @@ export default function Predictions({ stock, setPage }) {
               ))}
             </div>
 
-            {/* Forecast path chart */}
             <div style={styles.card}>
               <div style={styles.label}>PREDICTED PRICE AND LIKELY RANGE, 1 DAY TO 4 WEEKS</div>
               <ResponsiveContainer width="100%" height={260}>
@@ -128,7 +123,6 @@ export default function Predictions({ stock, setPage }) {
             </div>
           </div>
 
-          {/* Why (SHAP) */}
           <div style={{ ...styles.card, marginTop: 16 }}>
             <div style={styles.label}>WHY</div>
             {!why ? (
@@ -192,7 +186,6 @@ export default function Predictions({ stock, setPage }) {
             )}
           </div>
 
-          {/* Compare models (tucked away) */}
           <details style={{ ...styles.card, marginTop: 16 }}>
             <summary style={{ ...styles.label, cursor: 'pointer' }}>OUR PREDICTIONS</summary>
             <table style={styles.table}>
@@ -226,23 +219,25 @@ export default function Predictions({ stock, setPage }) {
   );
 }
 
-// Profit simulator: what following this stock's predictions would have done over the last 2 years
 function Simulator({ stock, horizon }) {
   const [cash, setCash] = useState(10000);
   const [res, setRes] = useState(null);
   const [error, setError] = useState('');
 
-  const run = (amount) => {
-    setRes(null);
-    setError('');
-    api(`/simulator/${stock}?horizon=${horizon}&initial_cash=${amount}`)
-      .then(setRes)
-      .catch((err) => setError(err.message));
-  };
+  const run = useCallback(
+    (amount) => {
+      setRes(null);
+      setError('');
+      api(`/simulator/${stock}?horizon=${horizon}&initial_cash=${amount}`)
+        .then(setRes)
+        .catch((err) => setError(err.message));
+    },
+    [stock, horizon],
+  );
   useEffect(() => {
     run(10000);
     setCash(10000);
-  }, [stock, horizon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [run]);
 
   const name = HORIZONS.find(([h]) => h === horizon)[1];
   return (

@@ -3,18 +3,16 @@ import { api } from '../api';
 import StockDetail from './StockDetail';
 import Predictions from './Predictions';
 
-// One page per stock: search, then two tabs (Overview and Predictions)
 export default function Stock({ stock, setStock, page, setPage }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [error, setError] = useState('');
 
-  // Show the matching stocks while typing; waits 300 ms after the last key so it doesn't search on every letter
   useEffect(() => {
     const text = query.trim();
     setError('');
     if (!text) return setResults([]);
-    let current = true; // ignore an older answer that arrives after a newer one
+    let current = true;
     const timer = setTimeout(
       () =>
         api(`/search?q=${encodeURIComponent(text)}&limit=25`)

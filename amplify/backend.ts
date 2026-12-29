@@ -21,7 +21,6 @@ const backend = defineBackend({
   stockApi,
 });
 
-// Same rule the app already shows: at least 8 characters, no forced symbols or capitals
 backend.auth.resources.cfnResources.cfnUserPool.policies = {
   passwordPolicy: {
     minimumLength: 8,
@@ -32,12 +31,10 @@ backend.auth.resources.cfnResources.cfnUserPool.policies = {
   },
 };
 
-// The Lambda reads the stock data files from the snapshot/ folder of the S3 bucket
 const lambda = backend.stockApi.resources.lambda;
 backend.stockApi.addEnvironment('SNAPSHOT_BUCKET', backend.storage.resources.bucket.bucketName);
 backend.storage.resources.bucket.grantRead(lambda, 'snapshot/*');
 
-// REST API (API Gateway). Every route needs a Cognito sign-in token.
 const apiStack = backend.createStack('rest-api');
 const api = new RestApi(apiStack, 'StockVisionRestApi', {
   restApiName: 'stockvision-rest-api',
@@ -55,13 +52,11 @@ api.root.addProxy({ anyMethod: false }).addMethod('GET', new LambdaIntegration(l
   authorizationType: AuthorizationType.COGNITO,
   authorizer,
 });
-// Let the browser read the error when a request is refused (for example, no sign-in token)
 api.addGatewayResponse('Default4xx', {
   type: ResponseType.DEFAULT_4XX,
   responseHeaders: { 'Access-Control-Allow-Origin': "'*'" },
 });
 
-// CloudWatch alarms
 new Alarm(apiStack, 'RejectedRequestsAlarm', {
   alarmName: 'stockvision-api-rejected-requests',
   alarmDescription: '5 or more REST API requests refused (4XX, e.g. no sign-in token) in 5 minutes',
@@ -81,5 +76,4 @@ new Alarm(apiStack, 'LambdaErrorsAlarm', {
   treatMissingData: TreatMissingData.NOT_BREACHING,
 });
 
-// The frontend reads the API address from amplify_outputs.json
 backend.addOutput({ custom: { restApiUrl: api.url } });

@@ -4,7 +4,7 @@ import { api } from '../api';
 const pct = (v) => `${v >= 0 ? '▲ +' : '▼ '}${v.toFixed(2)}%`;
 const color = (v) => (v >= 0 ? 'var(--green)' : 'var(--red)');
 const moodColor = { Positive: 'var(--green)', Negative: 'var(--red)', Neutral: 'var(--yellow)' };
-let saved = null; // last dashboard, shown straight away when you come back to this page
+let saved = null;
 
 export default function Dashboard({ setPage, setSelectedStock }) {
   const openStock = (t) => {
@@ -97,14 +97,12 @@ export default function Dashboard({ setPage, setSelectedStock }) {
 
   return (
     <div style={styles.page}>
-      {/* ── Header ── */}
       <div style={{ marginBottom: 24 }}>
         <div style={styles.label}>MARKET INTELLIGENCE PLATFORM</div>
         <h1 style={styles.h1}>Welcome back.</h1>
         <div style={{ color: 'var(--text2)', fontSize: 13, marginTop: 8, lineHeight: 1.5 }}>{data.summary}</div>
       </div>
 
-      {/* ── Stat Cards ── */}
       <div style={styles.statsRow}>
         {cards.map((s, i) => (
           <div key={i} style={styles.card}>
@@ -115,9 +113,7 @@ export default function Dashboard({ setPage, setSelectedStock }) {
         ))}
       </div>
 
-      {/* ── Main Grid ── */}
       <div style={styles.mainGrid}>
-        {/* Top Movers */}
         <div style={styles.card}>
           <div style={styles.label}>TOP MOVERS ON {top_movers.as_of}</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 12 }}>
@@ -132,7 +128,6 @@ export default function Dashboard({ setPage, setSelectedStock }) {
           </div>
         </div>
 
-        {/* 1-year ranking */}
         <div style={styles.card}>
           <div style={styles.label}>TOP OF THE 1-YEAR RANKING</div>
           <div style={{ marginTop: 12 }}>
@@ -164,9 +159,7 @@ export default function Dashboard({ setPage, setSelectedStock }) {
         </div>
       </div>
 
-      {/* ── Bottom Grid ── */}
       <div style={styles.bottomGrid}>
-        {/* Latest News */}
         <div style={styles.card}>
           <div style={styles.cardHeader}>
             <div style={styles.label}>LATEST NEWS</div>

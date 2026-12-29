@@ -11,7 +11,6 @@ export const HORIZONS = [
 ];
 export const signalColor = (label) =>
   label === 'Leaning up' ? 'var(--green)' : label === 'Leaning down' ? 'var(--red)' : 'var(--text3)';
-// Every prediction is Up or Down by the sign of its expected change; "strong" ones (Leaning up/down) were right about 6 times in 10
 export const direction = (change, signal) => ({
   text: change > 0 ? 'Up' : change < 0 ? 'Down' : 'No change',
   color: change > 0 ? 'var(--green)' : change < 0 ? 'var(--red)' : 'var(--text3)',
@@ -50,7 +49,6 @@ export default function Markets({ setPage, setSelectedStock }) {
 
   return (
     <div style={styles.page}>
-      {/* Header */}
       <div style={styles.header}>
         <div>
           <div style={styles.label}>MARKET OVERVIEW {data && `· SIGNALS AS OF ${data.as_of}`}</div>
@@ -72,7 +70,6 @@ export default function Markets({ setPage, setSelectedStock }) {
         />
       </div>
 
-      {/* Horizon + signal filters */}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         {HORIZONS.map(([h, name]) => (
           <button key={h} onClick={() => setHorizon(h)} style={btn(horizon === h)}>
@@ -90,7 +87,6 @@ export default function Markets({ setPage, setSelectedStock }) {
 
       {error && <div style={{ color: 'var(--red)', marginBottom: 16 }}>{error}</div>}
 
-      {/* Table */}
       <div style={styles.table}>
         <div style={styles.tableHead}>
           <span style={{ width: 80 }}>TICKER</span>
