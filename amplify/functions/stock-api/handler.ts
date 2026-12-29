@@ -8,7 +8,6 @@ const read = async (key: string) => {
   return file.Body!.transformToString();
 };
 
-// Search can't be saved in advance (any text can be typed), so match it against the stocks on the live site
 const search = async (q: string) => {
   const text = q.trim().toLowerCase();
   const { stocks } = JSON.parse(await read('snapshot/_signals_horizon_1_day_limit_600.json'));
@@ -19,7 +18,6 @@ const search = async (q: string) => {
   return JSON.stringify({ query: q, results });
 };
 
-// Compare: each stock's part is saved on its own, so any 2 to 4 stocks can be put together here
 const compare = async (tickers: string, period: string) => {
   const parts = await Promise.all(
     tickers
@@ -31,22 +29,18 @@ const compare = async (tickers: string, period: string) => {
   return JSON.stringify({ ...JSON.parse(parts[0]), as_of: asOf[asOf.length - 1], stocks });
 };
 
-// Profit simulator: only the $10,000 run is saved. Trades buy fractional shares, so every money amount
-// grows in proportion to the starting amount, and the percentages stay the same.
 const simulator = async (path: string, horizon: string, cash: number) => {
   if (!(cash > 0)) throw new Error('bad amount');
   const data = JSON.parse(
     await read(`snapshot/${`${path}?horizon=${horizon}&initial_cash=10000`.replace(/[^A-Za-z0-9_-]/g, '_')}.json`),
   );
-  const money = (v: number) => Math.round((v * cash) / 100) / 100; // v * cash / 10000, to 2 decimals
+  const money = (v: number) => Math.round((v * cash) / 100) / 100;
   for (const k of ['initial_cash', 'final_value', 'profit']) data.strategy[k] = money(data.strategy[k]);
   for (const k of ['final_value', 'profit']) data.buy_and_hold_benchmark[k] = money(data.buy_and_hold_benchmark[k]);
   for (const t of data.trades) t.pnl = money(t.pnl);
   return JSON.stringify(data);
 };
 
-// The daily job's results are saved in S3 as one JSON file per page request.
-// The file name is the request path and its query (sorted), with other characters turned into "_".
 export const handler: APIGatewayProxyHandler = async (event) => {
   const q = event.queryStringParameters || {};
   const query = Object.keys(q)

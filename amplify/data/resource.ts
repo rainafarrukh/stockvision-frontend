@@ -1,6 +1,5 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 
-// GraphQL API (AWS AppSync + DynamoDB). Each saved stock belongs to the signed-in user who added it.
 const schema = a.schema({
   MyStock: a
     .model({

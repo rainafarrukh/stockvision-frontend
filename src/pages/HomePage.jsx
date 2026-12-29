@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 
-/* ─── CONSTANTS ─── */
 const ROTATE_WORDS = ['Vision', 'Precision', 'Confidence', 'Clarity', 'Insight'];
 
 const FEATURES = [
@@ -30,7 +29,6 @@ const FEATURES = [
   },
 ];
 
-/* ─── HOOKS ─── */
 function useInView(threshold = 0.12) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
@@ -47,7 +45,6 @@ function useInView(threshold = 0.12) {
   return [ref, inView];
 }
 
-/* ─── MINI SPARKLINE ─── */
 function Sparkline({ color = '#12C8FF', width = 80, height = 32, up = true }) {
   const pts = useRef(
     Array.from({ length: 12 }, (_, i) => ({
@@ -72,7 +69,6 @@ function Sparkline({ color = '#12C8FF', width = 80, height = 32, up = true }) {
   );
 }
 
-/* ─── CANDLESTICK CHART ─── */
 function CandleChart({ width = 220, height = 80 }) {
   const candles = useRef(
     Array.from({ length: 14 }, (_, i) => {
@@ -117,7 +113,6 @@ function CandleChart({ width = 220, height = 80 }) {
   );
 }
 
-/* ─── DONUT CHART ─── */
 function DonutChart({ pct = 73, color = '#12C8FF', size = 80 }) {
   const r = 28,
     cx = size / 2,
@@ -146,7 +141,6 @@ function DonutChart({ pct = 73, color = '#12C8FF', size = 80 }) {
   );
 }
 
-/* ─── ANIMATED BG GRID ─── */
 function BgGrid() {
   return (
     <svg
@@ -162,7 +156,6 @@ function BgGrid() {
   );
 }
 
-/* ─── HERO DASHBOARD MOCKUP ─── */
 function HeroDashboard() {
   return (
     <div
@@ -178,7 +171,6 @@ function HeroDashboard() {
         boxShadow: '0 0 60px rgba(18,200,255,0.08), 0 40px 80px rgba(0,0,0,0.6)',
       }}
     >
-      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <span style={{ fontSize: 12, color: '#7D8590', fontFamily: 'monospace' }}>STOCKVISION ANALYTICS</span>
         <span
@@ -195,7 +187,6 @@ function HeroDashboard() {
         </span>
       </div>
 
-      {/* Candlestick */}
       <div style={{ background: '#060A10', borderRadius: 8, padding: '12px 10px', marginBottom: 14 }}>
         <div style={{ fontSize: 10, color: '#3D444D', fontFamily: 'monospace', marginBottom: 8 }}>
           AI TREND FORECAST
@@ -203,7 +194,6 @@ function HeroDashboard() {
         <CandleChart width={420} height={70} />
       </div>
 
-      {/* Row: sentiment + gainers */}
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 12 }}>
         <div style={{ background: '#060A10', borderRadius: 8, padding: '10px 14px', textAlign: 'center' }}>
           <div style={{ fontSize: 10, color: '#3D444D', fontFamily: 'monospace', marginBottom: 6 }}>AI CONFIDENCE</div>
@@ -230,7 +220,6 @@ function HeroDashboard() {
   );
 }
 
-/* ─── MAIN COMPONENT ─── */
 export default function HomePage({ setPage }) {
   const [wordIdx, setWordIdx] = useState(0);
   const [wordVisible, setWordVisible] = useState(true);
@@ -267,7 +256,6 @@ export default function HomePage({ setPage }) {
         rel="stylesheet"
       />
 
-      {/* ── NAV ── */}
       <nav
         style={{
           position: 'fixed',
@@ -328,7 +316,6 @@ export default function HomePage({ setPage }) {
         </div>
       </nav>
 
-      {/* ── SECTION 1: HERO ── */}
       <section
         style={{
           position: 'relative',
@@ -341,7 +328,6 @@ export default function HomePage({ setPage }) {
       >
         <BgGrid />
 
-        {/* Glow orbs */}
         <div
           style={{
             position: 'absolute',
@@ -379,7 +365,6 @@ export default function HomePage({ setPage }) {
             width: '100%',
           }}
         >
-          {/* Left */}
           <div
             style={{
               transition: 'opacity 0.9s, transform 0.9s',
@@ -478,7 +463,6 @@ export default function HomePage({ setPage }) {
             </div>
           </div>
 
-          {/* Right — dashboard mockup */}
           <div
             style={{
               display: 'flex',
@@ -495,7 +479,6 @@ export default function HomePage({ setPage }) {
         </div>
       </section>
 
-      {/* ── SECTION 3: FEATURES ── */}
       <section ref={featRef} style={{ maxWidth: 980, margin: '0 auto', padding: '70px 36px' }}>
         <div style={{ textAlign: 'center', marginBottom: 42 }}>
           <div
@@ -571,8 +554,6 @@ export default function HomePage({ setPage }) {
         </div>
       </section>
 
-      {/* ── SECTION 7: HOW IT WORKS ── */}
-      {/* ================= HOW STOCKVISION WORKS ================= */}
       <div
         style={{
           padding: '90px 60px',
@@ -735,7 +716,6 @@ export default function HomePage({ setPage }) {
         </div>
       </div>
 
-      {/* ── SECTION 8: CTA ── */}
       <section style={{ position: 'relative', padding: '120px 48px', textAlign: 'center', overflow: 'hidden' }}>
         <BgGrid />
         <div
@@ -808,7 +788,6 @@ export default function HomePage({ setPage }) {
         </div>
       </section>
 
-      {/* ── FOOTER ── */}
       <footer
         style={{
           borderTop: '1px solid #1E2630',

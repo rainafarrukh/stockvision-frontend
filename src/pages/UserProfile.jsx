@@ -5,8 +5,6 @@ import { generateClient } from 'aws-amplify/data';
 import { GLOSSARY } from '../glossary';
 import { direction } from './Markets';
 
-// ── Modal wrapper ─────────────────────────────────────────────────────────────
-
 function Modal({ title, onClose, children }) {
   return (
     <div style={s.overlay} onClick={onClose}>
@@ -32,8 +30,6 @@ function Modal({ title, onClose, children }) {
     </div>
   );
 }
-
-// ── Main component ────────────────────────────────────────────────────────────
 
 function SignalCell({ p }) {
   if (!p)
@@ -67,8 +63,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const [note, setNote] = useState('');
   const [ticker, setTicker] = useState('');
   const [listErr, setListErr] = useState('');
-  // My Stocks are stored through the GraphQL API (AppSync); only the owner can read or change them
-  // The saved tickers come from the GraphQL API (AppSync); each stock's price and signals come from the REST API
   const load = () =>
     generateClient()
       .models.MyStock.list()
@@ -90,7 +84,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     load();
   }, []);
 
-  // While typing in the Add box, show the matching stocks (waits 300 ms after the last key)
   const [matches, setMatches] = useState([]);
   useEffect(() => {
     const text = ticker.trim();
@@ -109,13 +102,11 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     };
   }, [ticker]);
 
-  // Search box for filtering the user's own stocks
   const [filter, setFilter] = useState('');
   const shown = (stocks || []).filter((st) =>
     `${st.ticker} ${st.name || ''}`.toLowerCase().includes(filter.trim().toLowerCase()),
   );
 
-  // The My Stocks message (e.g. already in your stocks) hides itself after 4 seconds
   useEffect(() => {
     if (!listErr) return;
     const timer = setTimeout(() => setListErr(''), 4000);
@@ -126,11 +117,11 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
   const addStock = async (pick) => {
     setListErr('');
     if (!(pick || ticker).trim() || adding) return;
-    setAdding(true); // stops a second click from adding the same stock twice
+    setAdding(true);
     try {
       const t = (pick || ticker).trim().toUpperCase();
       const client = generateClient();
-      const { data } = await client.models.MyStock.list(); // check the saved list, not the one on screen
+      const { data } = await client.models.MyStock.list();
       if (data.some((x) => x.ticker === t)) {
         setListErr(`${t} is already in your stocks.`);
       } else {
@@ -225,7 +216,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
 
   return (
     <div style={s.page}>
-      {/* ── Header ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 }}>
         <div>
           <div style={s.eyebrow}>ACCOUNT</div>
@@ -236,7 +226,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
         </button>
       </div>
 
-      {/* ── Avatar + name block ── */}
       <div style={s.profileCard}>
         {user.avatar ? (
           <img src={user.avatar} alt="" referrerPolicy="no-referrer" style={{ ...s.avatar, objectFit: 'cover' }} />
@@ -251,7 +240,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
         </div>
       </div>
 
-      {/* ── My Stocks ── */}
       <div style={{ ...s.actionList, padding: 20 }}>
         <div
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 12 }}
@@ -391,8 +379,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
         )}
       </div>
 
-      {/* ── Modals ── */}
-
       {modal === 'settings' && (
         <Modal title="Settings" onClose={closeModal}>
           <div style={{ ...s.actionList, margin: '0 -8px' }}>
@@ -528,8 +514,6 @@ export default function UserProfile({ onLogout, user, setUser, setPage, setSelec
     </div>
   );
 }
-
-// ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = {
   page: { padding: '28px 24px', maxWidth: 1100, margin: '0 auto', animation: 'fadeUp 0.3s ease' },

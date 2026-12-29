@@ -44,7 +44,6 @@ export default function Ranking({ setPage, setSelectedStock }) {
 
   return (
     <div style={styles.page}>
-      {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 20 }}>
         <div>
           <div style={styles.label}>
@@ -60,7 +59,6 @@ export default function Ranking({ setPage, setSelectedStock }) {
         />
       </div>
 
-      {/* Has it worked before? */}
       {sim && (
         <div style={{ ...styles.card, marginBottom: 20, fontSize: 14, lineHeight: 1.6 }}>
           Buying the top 20 every January since {sim.years[0].year} with {money(sim.top20.initial_cash)} would have
@@ -68,7 +66,6 @@ export default function Ranking({ setPage, setSelectedStock }) {
         </div>
       )}
 
-      {/* Group filter */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         {['', ...GROUPS].map((g) => (
           <button key={g} onClick={() => setGroup(g)} style={styles.btn(group === g)}>
@@ -77,7 +74,6 @@ export default function Ranking({ setPage, setSelectedStock }) {
         ))}
       </div>
 
-      {/* The list, best first */}
       <div style={styles.card}>
         <table style={styles.table}>
           <thead>

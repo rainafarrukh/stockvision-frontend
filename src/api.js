@@ -1,9 +1,7 @@
-// One place for every call to the StockVision backend.
 import { idToken } from './auth';
 
 import outputs from './amplify_outputs.json';
 
-// The REST API on AWS (API Gateway + Lambda), or the local FastAPI if no AWS address is set
 export const API = outputs.custom?.restApiUrl?.replace(/\/$/, '') || 'http://localhost:8000/api';
 
 export const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());

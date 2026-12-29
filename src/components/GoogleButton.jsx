@@ -1,8 +1,6 @@
 import React from 'react';
 import { googleSignIn } from '../auth';
 
-// Sends the user to Google through Cognito. After Google, Cognito brings them back
-// to the app already signed in (App.jsx picks that up).
 export default function GoogleButton({ setError }) {
   const go = () => googleSignIn().catch((err) => setError(err.message));
   return (

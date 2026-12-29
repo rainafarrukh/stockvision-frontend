@@ -1,6 +1,5 @@
 import React from 'react';
 
-// Plain-language meanings of the terms used across the app (hover tooltips and the Settings list)
 export const GLOSSARY = {
   Open: 'The price when the market opened that day.',
   High: 'The highest price that day.',
@@ -44,7 +43,6 @@ export const GLOSSARY = {
   'News mood': 'Whether recent news about the company was mostly positive, negative or neutral, scored from -1 to +1.',
 };
 
-// A label with a small ⓘ: hover over it to read what the term means
 export function Term({ name, label }) {
   return (
     <span title={GLOSSARY[name]} style={{ borderBottom: '1px dotted var(--text3)' }}>

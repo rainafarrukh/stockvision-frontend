@@ -11,7 +11,7 @@ export default function Signup({ onSignup, goToLogin }) {
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [codeSent, setCodeSent] = useState(false); // Cognito has emailed a confirmation code
+  const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
 
   const handleSubmit = async () => {
@@ -95,7 +95,6 @@ export default function Signup({ onSignup, goToLogin }) {
         animation: 'fadeUp 0.4s ease',
       }}
     >
-      {/* Background grid */}
       <div
         style={{
           position: 'fixed',
@@ -109,7 +108,6 @@ export default function Signup({ onSignup, goToLogin }) {
       />
 
       <div style={{ width: '100%', maxWidth: 420, position: 'relative', zIndex: 1 }}>
-        {/* Brand */}
         <div style={{ textAlign: 'center', marginBottom: 36 }}>
           <div
             style={{
@@ -128,7 +126,6 @@ export default function Signup({ onSignup, goToLogin }) {
           </div>
         </div>
 
-        {/* Card */}
         <div
           style={{
             background: 'var(--bg2)',
@@ -268,7 +265,6 @@ export default function Signup({ onSignup, goToLogin }) {
             </button>
           </div>
 
-          {/* Divider */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '22px 0' }}>
             <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
             <span style={{ fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--text3)' }}>OR</span>
@@ -277,7 +273,6 @@ export default function Signup({ onSignup, goToLogin }) {
 
           <GoogleButton setError={setError} />
 
-          {/* Switch to login */}
           <div
             style={{
               textAlign: 'center',

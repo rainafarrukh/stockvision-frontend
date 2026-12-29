@@ -37,7 +37,7 @@ export default function StockDetail({ stock }) {
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
   const [added, setAdded] = useState('');
-  const [mine, setMine] = useState(false); // already in My Stocks
+  const [mine, setMine] = useState(false);
 
   useEffect(() => {
     setError('');
@@ -47,7 +47,6 @@ export default function StockDetail({ stock }) {
       .catch((err) => setError(err.message));
   }, [stock, period]);
 
-  // My Stocks is saved in DynamoDB (AppSync), the same list as on the profile page
   useEffect(() => {
     generateClient()
       .models.MyStock.list()
@@ -76,13 +75,11 @@ export default function StockDetail({ stock }) {
 
   const color = s.price.change_pct >= 0 ? 'var(--green)' : 'var(--red)';
   const ind = s.indicators;
-  // Use the Alpha Vantage quote only if it isn't older than our own latest close
   const q = s.latest_quote?.latest_trading_day >= s.as_of ? s.latest_quote : null;
   const above = (v) => (v == null ? 'neutral' : s.price.close > v ? 'bullish' : 'bearish');
 
   return (
     <div>
-      {/* Hero Row */}
       <div style={styles.heroRow}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
@@ -128,10 +125,8 @@ export default function StockDetail({ stock }) {
         </div>
       </div>
 
-      {/* Chart + Sidebar */}
       <div style={styles.grid}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {/* Price Chart */}
           <div style={styles.card}>
             <div style={styles.chartHeader}>
               <div style={styles.label}>
@@ -188,7 +183,6 @@ export default function StockDetail({ stock }) {
             </ResponsiveContainer>
           </div>
 
-          {/* Volume Chart */}
           <div style={{ ...styles.card, marginTop: 16, flex: 1, display: 'flex', flexDirection: 'column' }}>
             <div style={styles.label}>VOLUME</div>
             <div style={{ flex: 1, minHeight: 90 }}>
@@ -207,9 +201,7 @@ export default function StockDetail({ stock }) {
           </div>
         </div>
 
-        {/* Sidebar */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Key Stats */}
           <div style={styles.card}>
             <div style={styles.label}>KEY STATS ({s.as_of})</div>
             {[
@@ -231,7 +223,6 @@ export default function StockDetail({ stock }) {
             ))}
           </div>
 
-          {/* Technical Indicators */}
           <div style={styles.card}>
             <div style={styles.label}>TECHNICAL INDICATORS</div>
             {[

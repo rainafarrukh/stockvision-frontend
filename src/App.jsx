@@ -15,7 +15,6 @@ import Compare from './pages/Compare';
 import { Hub } from 'aws-amplify/utils';
 import { currentUser, logout } from './auth';
 
-// ── Global CSS Variables + Animations ────────────────────────────────────────
 const GLOBAL_STYLES = `
   @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap');
 
@@ -69,10 +68,9 @@ const GLOBAL_STYLES = `
 export default function App() {
   const [page, setPage] = useState('home');
   const [selectedStock, setSelectedStock] = useState('AAPL');
-  const [user, setUser] = useState(null); // { id, name, email, avatar, auth_provider }
+  const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
 
-  // Inject global styles once
   useEffect(() => {
     if (!document.getElementById('sv-global')) {
       const tag = document.createElement('style');
@@ -82,7 +80,6 @@ export default function App() {
     }
   }, []);
 
-  // Stay signed in after a refresh, and finish a Google sign-in when Cognito sends the user back
   useEffect(() => {
     const signedIn = () =>
       currentUser().then((me) => {
@@ -110,7 +107,6 @@ export default function App() {
 
   if (checking) return null;
 
-  // If not logged in, only show auth pages
   if (!user) {
     if (page === 'signup') {
       return <Signup onSignup={handleLogin} goToLogin={() => setPage('login')} />;
@@ -129,7 +125,6 @@ export default function App() {
     }
   }
 
-  // Render the correct page
   const renderPage = () => {
     switch (page) {
       case 'dashboard':

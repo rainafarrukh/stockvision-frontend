@@ -22,7 +22,6 @@ export default function NewsFeed() {
       });
   }, [filter, days, ticker]);
 
-  // The same story is often saved once for every company it mentions: show it once, with all its tickers.
   const articles = [];
   const seen = {};
   for (const n of data?.articles || []) {
@@ -37,7 +36,6 @@ export default function NewsFeed() {
 
   return (
     <div style={styles.page}>
-      {/* Header */}
       <div style={styles.header}>
         <div>
           <div style={styles.label}>MARKET INTELLIGENCE</div>
@@ -67,7 +65,6 @@ export default function NewsFeed() {
         </div>
       </div>
 
-      {/* Filters */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {['all', 'positive', 'negative', 'neutral'].map((f) => {
           const col =
@@ -119,7 +116,6 @@ export default function NewsFeed() {
 
       {data && (
         <>
-          {/* Sentiment Summary Cards */}
           <div style={styles.summaryRow}>
             {[
               ['Positive', '▲'],
@@ -146,7 +142,6 @@ export default function NewsFeed() {
             ))}
           </div>
 
-          {/* News Articles (newest 50) */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {articles.map((n, i) => {
               const col = moodColor[n.mood];

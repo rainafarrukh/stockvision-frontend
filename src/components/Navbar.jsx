@@ -10,7 +10,6 @@ const links = [
 ];
 
 export default function Navbar({ page, setPage, user }) {
-  // New York time, because US market hours (9:30 am to 4 pm) follow it. Updates every 30 seconds.
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30000);
@@ -19,13 +18,11 @@ export default function Navbar({ page, setPage, user }) {
 
   return (
     <nav style={styles.nav}>
-      {/* Logo */}
       <div style={styles.logo}>
         STOCK<span style={{ color: 'var(--text)' }}>VISION</span>
         <span style={styles.dot} />
       </div>
 
-      {/* Nav Links */}
       <div style={styles.links}>
         {links.map((l) => (
           <button
@@ -47,7 +44,6 @@ export default function Navbar({ page, setPage, user }) {
         ))}
       </div>
 
-      {/* Time + Avatar */}
       <div style={styles.right}>
         <span style={styles.time}>
           {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' })} NEW YORK

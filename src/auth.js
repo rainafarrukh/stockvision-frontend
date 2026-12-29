@@ -1,4 +1,3 @@
-// Sign-in, sign-up and account changes go through Amazon Cognito (set up in amplify/auth).
 import { Amplify } from 'aws-amplify';
 import 'aws-amplify/auth/enable-oauth-listener';
 import {
@@ -21,7 +20,6 @@ import outputs from './amplify_outputs.json';
 
 Amplify.configure(outputs);
 
-// The signed-in user in the same shape the pages already use
 export async function currentUser() {
   const { userId } = await getCurrentUser();
   const a = await fetchUserAttributes();
@@ -34,7 +32,6 @@ export async function currentUser() {
   };
 }
 
-// Sent with API requests so the backend knows who is calling
 export async function idToken() {
   try {
     return (await fetchAuthSession()).tokens?.idToken?.toString();
@@ -44,7 +41,6 @@ export async function idToken() {
 }
 
 export async function login(email, password) {
-  // An old session can be left in the browser (for example after an app update): clear it and try again
   const { nextStep } = await signIn({ username: email, password }).catch(async (err) => {
     if (err.name !== 'UserAlreadyAuthenticatedException') throw err;
     await signOut();
@@ -55,12 +51,10 @@ export async function login(email, password) {
   return currentUser();
 }
 
-// Step 1: Cognito emails a 6-digit code
 export async function register(name, email, password) {
   await signUp({ username: email, password, options: { userAttributes: { email, name }, autoSignIn: true } });
 }
 
-// Step 2: the user types the code, then they're signed in
 export async function confirmRegister(email, code) {
   await confirmSignUp({ username: email, confirmationCode: code });
   await autoSignIn();

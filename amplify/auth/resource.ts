@@ -4,7 +4,6 @@ const appUrls = ['http://localhost:3000/', 'https://main.d22gi1mtpmg1ke.amplifya
 
 export const auth = defineAuth({
   loginWith: {
-    // The same email is used for sign-up and forgot-password codes, so keep the wording general
     email: {
       verificationEmailSubject: 'Your StockVision code',
       verificationEmailBody: (createCode: () => string) =>

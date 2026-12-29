@@ -4,7 +4,6 @@ import { api } from '../api';
 import { Term } from '../glossary';
 import { direction } from './Markets';
 
-// Rows whose label has a plain-language explanation
 const TERMS = {
   '52-week high': '52W High',
   '52-week low': '52W Low',
@@ -52,7 +51,6 @@ export default function Compare() {
     setTyped('');
   };
 
-  // One row per date with every stock's % change, so they share one chart
   const byDate = {};
   for (const s of data?.stocks || [])
     for (const p of s.chart) (byDate[p.date] = byDate[p.date] || { date: p.date })[s.ticker] = p.change_pct;
